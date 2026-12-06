@@ -24,7 +24,7 @@ case "$cmd" in
   smoke)        scripts/smoke.sh "$@" ;;
   e2e)          scripts/e2e-emulator.sh "$@" ;;
   client-fixture) scripts/client-fixture.sh ;;
-  release-app)  scripts/release-app.sh ;;
+  release-app)  scripts/release-app.sh "$@" ;;
   cli)          dc exec catalog /stavstore "$@" ;;
   build-app)    dc --profile android run --rm -T android ./gradlew --no-daemon "${@:-:app:assembleRelease}" ;;
   android)      dc --profile android run --rm android "$@" ;;
@@ -42,7 +42,7 @@ usage: ./dev <command>
   smoke            live smoke test against real upstreams (throwaway volume)
   e2e              emulator end-to-end test: server + app in a KVM Android emulator
   client-fixture   regenerate the server-made index used by the app unit test
-  release-app      build signed StavStore APK and publish it via the catalog
+  release-app [apk] build signed StavStore APK (or take <apk>) and publish it via the catalog
   cli <args>       run /stavstore <args> inside the running catalog
   build-app [task] gradle task for the app (default :app:assembleRelease)
   android <cmd>    run a command in the android build container

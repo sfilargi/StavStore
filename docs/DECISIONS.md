@@ -75,3 +75,12 @@
 - third-party reproducible-build logs off (`rbLogsEnabled`).
 
 **Why:** the repo is curated and private, and the client should not contact third parties by default.
+
+## 2026-12-05: Public GitHub repo, app signed in CI
+
+**Decision:** the source is public at `github.com/sfilargi/StavStore`. GitHub Actions tests every push and, on a `v*` tag, builds the StavStore APK, signs it with the release keystore (stored as Actions secrets) and attaches it to a GitHub Release.
+
+**Why:** releases are reproducible from a tag rather than from one machine. Nothing in the repo is secret: the repo signing key lives in the server's `/data` volume, the app keystore in gitignored `secrets/` and in Actions secrets, and the store has no auth.
+
+**Implication:** anyone with write access to the GitHub repo can produce a StavStore APK signed with the real key. Keep the keystore backed up offline too; losing it forces a reinstall on every phone.
+

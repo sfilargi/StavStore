@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # -eo pipefail
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Go vet
+        run: ./dev vet
+      - name: Go tests
+        run: ./dev test
+      - name: Validate catalog
+        run: ./dev validate
+      - name: Build server image
+        run: ./dev build-server
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/android-image
+      - name: StavStore unit tests + unsigned release build (R8)
+        run: ./dev build-app :app:testDebugUnitTest --tests 'com.looker.droidify.stavstore.*' :app:assembleRelease

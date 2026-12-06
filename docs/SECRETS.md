@@ -6,9 +6,13 @@ This file lists locations only. Never commit secret values. Everything below is 
 |---|---|---|---|---|
 | Server env: `GITHUB_TOKEN`, `HOST_TOKENS` (and `REPO_USER`/`REPO_PASS`, unset by default) | `.env` (repo root, next to `compose.yaml`) | You, from `.env.example` | `catalog` service | `GITHUB_TOKEN`: fine-grained token, public repositories read-only, no extra permissions. `HOST_TOKENS`: `host=token,…` for GitLab/Forgejo hosts. |
 | Repo index signing key | Docker volume `stavstore_stavstore-data`: `/data/keys/repo.key` (+ `repo.crt`) | Server, on first start | Index signing | Its SHA-256 fingerprint is pinned in the app build. Losing it means rebuilding the app (docs/OPERATIONS.md#key-rotation). Back up. |
-| App release keystore | `secrets/stavstore-release.jks` | `scripts/gen-keystore.sh` | `./dev release-app` | Signs every StavStore install. Losing it forces an uninstall/reinstall on every phone. Back up offline. |
-| Keystore password | `secrets/keystore.env` (`STAV_KEYSTORE_PASSWORD`, `STAV_KEY_ALIAS`) | `scripts/gen-keystore.sh` | `scripts/release-app.sh` (passed to Gradle as env) | |
+| App release keystore | `secrets/stavstore-release.jks` (main checkout), and GitHub Actions secret `STAV_KEYSTORE_B64` (base64) | `scripts/gen-keystore.sh` (2026-12-05) | `./dev release-app`, `release.yml` | Certificate SHA-256 `3dd4c6f9968c4ffdd9591849acc9f1ff6fbbc11bee62e7ce571ea5302ce53544` (pinned as `signer` of `app.stavstore` in `catalog/apps.yaml`). Signs every StavStore install. Losing it forces an uninstall/reinstall on every phone. Back up offline. |
+| Keystore password | `secrets/keystore.env` (`STAV_KEYSTORE_PASSWORD`, `STAV_KEY_ALIAS`), and GitHub Actions secret `STAV_KEYSTORE_PASSWORD` | `scripts/gen-keystore.sh` | `scripts/release-app.sh`, `release.yml` (passed to Gradle as env) | Alias is `stavstore`. |
 | App repo config: URL, fingerprint (and optional basic-auth user/pass) | `app/stavstore.properties` | You (docs/OPERATIONS.md step 4) | Gradle → `BuildConfig.STAV_REPO_*` | The credentials are compiled into the APK. Anyone holding the APK can read them, so only share it with your own devices. |
 
 The emulator test (`./dev e2e`) runs without auth; it writes `out/e2e/stavstore.properties` (gitignored).
 The smoke test (`./dev smoke`) exercises the optional auth with throwaway credentials (`smoke`/`smoke-pass`) and a throwaway volume. If `GITHUB_TOKEN` is set in your shell, it is passed through to the container.
+
+GitHub Actions **variables** (not secrets) `STAV_REPO_URL` and `STAV_REPO_FINGERPRINT` hold the values compiled into CI-built APKs. CI writes the keystore to `secrets/` on the runner only for the build and deletes it afterwards. Secrets are not exposed to workflows run from forks.
+
+The GitHub repo is public (2026-12-05). Before it was made public, the full history was scanned (gitleaks on all StavStore-authored files, plus pattern greps over every commit); the only hits were the throwaway smoke-test credentials.

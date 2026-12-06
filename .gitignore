@@ -10,3 +10,4 @@ app/**/build/
 app/.gradle/
 app/.kotlin/
 app/local.properties
+/.ci-cache/

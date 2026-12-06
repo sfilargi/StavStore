@@ -33,7 +33,7 @@ Then build and install the app. The steps are in [docs/OPERATIONS.md](docs/OPERA
 | `./dev poll` | Poll now |
 | `./dev validate` | Validate `catalog/apps.yaml` |
 | `./dev build-app [task]` | Gradle task in the Android container (default `:app:assembleRelease`) |
-| `./dev release-app` | Build the signed app and publish it through the catalog |
+| `./dev release-app [apk]` | Build the signed app (or take a CI-built APK) and publish it through the catalog |
 
 ## Docs
 

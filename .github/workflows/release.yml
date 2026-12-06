@@ -1,0 +1,87 @@
+name: Release app
+
+# Tag v<versionName> (e.g. v0.7.8-stav.2) to publish a GitHub Release with the signed StavStore APK.
+# Manual runs build and sign the APK and upload it as a workflow artifact only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash   # -eo pipefail
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      STAV_KEYSTORE_PASSWORD: ${{ secrets.STAV_KEYSTORE_PASSWORD }}
+      STAV_KEY_ALIAS: stavstore
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/android-image
+
+      - name: Write keystore and app config
+        env:
+          KEYSTORE_B64: ${{ secrets.STAV_KEYSTORE_B64 }}
+          REPO_URL: ${{ vars.STAV_REPO_URL }}
+          REPO_FINGERPRINT: ${{ vars.STAV_REPO_FINGERPRINT }}
+        run: |
+          if [[ -z "$KEYSTORE_B64" || -z "$STAV_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Actions secrets STAV_KEYSTORE_B64 and STAV_KEYSTORE_PASSWORD must be set (docs/OPERATIONS.md#cicd)"; exit 1
+          fi
+          if [[ -z "$REPO_URL" || -z "$REPO_FINGERPRINT" ]]; then
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              echo "::error::Actions variables STAV_REPO_URL and STAV_REPO_FINGERPRINT must be set for a release"; exit 1
+            fi
+            echo "::warning::STAV_REPO_URL/STAV_REPO_FINGERPRINT not set: this APK has no repo preconfigured"
+          fi
+          umask 077
+          base64 -d <<<"$KEYSTORE_B64" > secrets/stavstore-release.jks
+          printf 'repo.url=%s\nrepo.fingerprint=%s\n' "$REPO_URL" "$REPO_FINGERPRINT" > app/stavstore.properties
+
+      - name: Build signed release APK
+        run: ./dev build-app :app:assembleRelease
+
+      - name: Verify APK
+        id: apk
+        run: |
+          export UID GID="$(id -g)"
+          src="$(ls app/app/build/outputs/apk/release/*.apk)"
+          [[ "$(wc -l <<<"$src")" == 1 ]] || { echo "expected one APK, got: $src"; exit 1; }
+          tag=""; [[ "$GITHUB_REF_TYPE" == tag ]] && tag="$GITHUB_REF_NAME"
+          docker compose --profile android run --rm -T -w /src android scripts/ci-check-apk.sh "$src" "$tag" | tee -a "$GITHUB_OUTPUT"
+          . <(grep -E '^version_name=' "$GITHUB_OUTPUT" | tail -1)
+          mkdir -p out
+          cp "$src" "out/StavStore-$version_name.apk"
+          (cd out && sha256sum "StavStore-$version_name.apk" > "StavStore-$version_name.apk.sha256")
+          echo "file=out/StavStore-$version_name.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f secrets/stavstore-release.jks
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: StavStore-${{ steps.apk.outputs.version_name }}
+          path: out/StavStore-*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/StavStore-* \
+            --title "StavStore ${{ steps.apk.outputs.version_name }}" \
+            --notes "versionCode ${{ steps.apk.outputs.version_code }}
+          Signing certificate SHA-256: \`${{ steps.apk.outputs.cert_sha256 }}\`
+          Repo: ${{ vars.STAV_REPO_URL }} (fingerprint \`${{ vars.STAV_REPO_FINGERPRINT }}\`)"

@@ -4,3 +4,4 @@ secrets/
 .env
 **/build/
 **/.gradle/
+.ci-cache

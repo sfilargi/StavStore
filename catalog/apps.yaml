@@ -8,6 +8,8 @@ apps:
   # The StavStore client itself. scripts/release-app.sh drops signed builds into /data/local.
   - id: app.stavstore
     source: local
+    # Release keystore secrets/stavstore-release.jks (created 2026-12-05).
+    signer: 3dd4c6f9968c4ffdd9591849acc9f1ff6fbbc11bee62e7ce571ea5302ce53544
     name: StavStore
     summary: Self-hosted app store client (Droid-ify fork)
     categories: [System]

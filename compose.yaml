@@ -53,9 +53,16 @@ services:
     environment:
       HOME: /home/builder
       GRADLE_USER_HOME: /cache/gradle
+      # Release signing (app/app/build.gradle.kts); passed through from the caller's env when set.
+      STAV_KEYSTORE:
+      STAV_KEYSTORE_PASSWORD:
+      STAV_KEY_ALIAS:
+      STAV_KEY_PASSWORD:
+      STAV_PROPERTIES:
     volumes:
       - .:/src
-      - gradle-cache:/cache/gradle
+      # CI sets GRADLE_CACHE to a host path restored by actions/cache; locally it's the named volume.
+      - ${GRADLE_CACHE:-gradle-cache}:/cache/gradle
 
 volumes:
   stavstore-data:

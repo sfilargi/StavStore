@@ -2,7 +2,7 @@
 
 All commands run from the repo root. Everything runs in Docker (`./dev`, `docker compose`); nothing is installed on the host.
 
-Source: private GitHub repo `sfilargi/StavStore` (`git@github.com:sfilargi/StavStore.git`), default branch `main`.
+Source: public GitHub repo `sfilargi/StavStore` (`git@github.com:sfilargi/StavStore.git`), default branch `main`. CI/CD: GitHub Actions, see [CI/CD](#cicd).
 
 ## First-time setup
 
@@ -35,12 +35,16 @@ Source: private GitHub repo `sfilargi/StavStore` (`git@github.com:sfilargi/StavS
    ```sh
    scripts/gen-keystore.sh
    ```
-   It writes `secrets/stavstore-release.jks` and `secrets/keystore.env`.
-6. **Build and publish the app.**
-   ```sh
-   ./dev release-app
-   ```
-   This builds the signed release in the Android container, copies the APK into the catalog's `/data/local/`, and triggers a poll. `app.stavstore` (`source: local`) then appears in the repo.
+   It writes `secrets/stavstore-release.jks` and `secrets/keystore.env`. Done 2026-12-05 in the main checkout; the same keystore is stored as GitHub Actions secrets for CI ([CI/CD](#cicd)).
+6. **Build and publish the app.** Either:
+   - **CI (default):** set the Actions variables `STAV_REPO_URL` and `STAV_REPO_FINGERPRINT` (the values of step 4), then tag a release ([CI/CD](#cicd)). Download the APK and publish it through the catalog:
+     ```sh
+     gh release download v0.7.8-stav.1 -R sfilargi/StavStore -p '*.apk' -D out/
+     ./dev release-app out/StavStore-0.7.8-stav.1.apk
+     ```
+   - **Locally:** `./dev release-app` builds the signed release in the Android container from `app/stavstore.properties` and `secrets/`.
+
+   Either way the APK is copied into the catalog's `/data/local/` and a poll is triggered. `app.stavstore` (`source: local`) then appears in the repo, and `/download/stavstore.apk` serves it.
 7. **Install on the phone (GrapheneOS):**
    1. In the browser, open `PUBLIC_URL/download/stavstore.apk`.
    2. Allow the browser to install unknown apps when Android asks, and install the APK.
@@ -84,9 +88,10 @@ The new APK sits in `/data/quarantine/<id>-<sha>.apk`, with the reason next to i
   ```
   This rebuilds the image. `/data` is kept.
 - **StavStore app:**
-  1. Bump `stavRevision` in `app/app/build.gradle.kts`.
-  2. Run `./dev release-app`.
-  3. Phones update StavStore through StavStore.
+  1. Bump `stavRevision` in `app/app/build.gradle.kts` and merge to `main`.
+  2. Tag `v<versionName>` and push the tag; the Release workflow publishes the signed APK ([CI/CD](#cicd)). Or run `./dev release-app` locally.
+  3. Publish it through the catalog: `gh release download <tag> -p '*.apk' -D out/` then `./dev release-app out/<apk>`.
+  4. Phones update StavStore through StavStore.
 - **Upstream Droid-ify:**
   ```sh
   git subtree pull --prefix app https://github.com/Droid-ify/client <tag> --squash
@@ -94,6 +99,35 @@ The new APK sits in `/data/quarantine/<id>-<sha>.apk`, with the reason next to i
   - Expect conflicts around `versionName`/`versionCode` in `app/app/build.gradle.kts`. Keep the StavStore form (`"<upstream>-stav.$stavRevision"`, `<upstreamCode> * 100 + stavRevision`) with the new upstream numbers, and reset `stavRevision` to 1.
   - Re-check that `defaultRepositories` in `model/Repository.kt` still routes to `StavStoreConfig`.
   - Then build and test (below).
+
+## CI/CD
+
+GitHub Actions, in `.github/`:
+
+| Workflow | Trigger | Does |
+|---|---|---|
+| `ci.yml` (CI) | push to `main`, pull requests, manual | `./dev vet`, `./dev test`, `./dev validate`, server image build; app: StavStore unit tests and an unsigned release build (R8). |
+| `release.yml` (Release app) | tag `v*`, manual | Builds the release APK signed with the StavStore keystore, verifies it (`scripts/ci-check-apk.sh`: package `app.stavstore`, v2 signature, tag = `v<versionName>`), uploads it as a workflow artifact. On a tag it also creates the GitHub Release with the APK, its `.sha256`, and the signing certificate SHA-256 in the notes. |
+
+Both run the same Docker images as local development. `.github/actions/android-image` builds `docker/android-build.Dockerfile` with the buildx GitHub Actions layer cache, and restores the Gradle cache into `.ci-cache/gradle` (`GRADLE_CACHE`, mounted by `compose.yaml` instead of the `gradle-cache` volume).
+
+Repo settings it needs (Settings → Secrets and variables → Actions):
+- Secrets `STAV_KEYSTORE_B64` (base64 of `secrets/stavstore-release.jks`) and `STAV_KEYSTORE_PASSWORD` (from `secrets/keystore.env`). Set 2026-12-05.
+- Variables `STAV_REPO_URL` and `STAV_REPO_FINGERPRINT`. Required for tag releases; manual runs without them build an APK with no repo preconfigured. Not set yet (no server deployed).
+
+Set them with:
+```sh
+base64 -w0 secrets/stavstore-release.jks | gh secret set STAV_KEYSTORE_B64 -R sfilargi/StavStore
+(. secrets/keystore.env; printf %s "$STAV_KEYSTORE_PASSWORD") | gh secret set STAV_KEYSTORE_PASSWORD -R sfilargi/StavStore
+gh variable set STAV_REPO_URL -R sfilargi/StavStore -b 'http://<host>:8080/fdroid/repo'
+gh variable set STAV_REPO_FINGERPRINT -R sfilargi/StavStore -b '<./dev cli fingerprint>'
+```
+
+Release:
+```sh
+git tag v0.7.8-stav.1 && git push origin v0.7.8-stav.1
+```
+The tag must equal `v` + `versionName` (`0.7.8-stav.<stavRevision>`), otherwise the workflow fails.
 
 ## Building and testing
 
