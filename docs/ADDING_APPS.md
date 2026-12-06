@@ -87,6 +87,7 @@ apps:
 | LocalSend (`org.localsend.localsend_app`) | github localsend/localsend, asset `LocalSend-*-android-arm64v8.apk` | Not the `*-google-play.apk` (other build, other key) | `3220c353…44e1d6` (same on v1.17.0 and v1.19.0) |
 | StavMail (`com.stavmail.mail`, foss) | local, files `com.stavmail.mail-*.apk` pushed by stavmail's `docker/android/publish-stavstore` | Own app; no Google code | `243f53fc…b7b996` |
 | StavMail Google push (`com.stavmail.mail.play`) | local, files `com.stavmail.mail.play-*.apk` (same script) | Own app's `play` flavor (FCM); own package id since 2026-12-05 | `243f53fc…b7b996` |
+| stavfido2 (`org.stavkey.fido2`) | local, files `org.stavkey.fido2-*.apk` pushed by `publish-stavstore` in github.com/sfilargi/stavfido2 | Own app (NFC FIDO2 Credential Manager provider); no Google code | `cdcd125e…93f723` (`stavfido2-release.keystore`, created 2026-12-05) |
 
 `local` entries whose ids share a prefix need an `apkFilter`, otherwise `com.stavmail.mail` would also pick up `com.stavmail.mail.play-*.apk` (and the package check would quarantine it).
 

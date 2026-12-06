@@ -109,6 +109,18 @@ apps:
     website: https://stavmail.com
     categories: [Communication]
 
+  # stavfido2 (own app, https://github.com/sfilargi/stavfido2): FIDO2 security keys over NFC as an Android Credential Manager
+  # provider, without Google Play services. Pushed into data/local by stavfido2's publish-stavstore.
+  # Release keystore stavfido2-release.keystore (created 2026-12-05, OpenBao secret/stavkey/stavfido2-android-signing).
+  - id: org.stavkey.fido2
+    source: local
+    apkFilter: '^org\.stavkey\.fido2-.*\.apk$'
+    signer: cdcd125e0223acff86f8d93c40c88e84ab21917ad1b946bbeee0639e5193f723
+    name: stavfido2
+    summary: FIDO2 / passkey security keys over NFC without Google Play services (Credential Manager provider)
+    license: GPL-3.0-only
+    categories: [Security]
+
   # Add your apps below. Examples (uncomment / adapt):
   # - id: app.organicmaps
   #   source: github
