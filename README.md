@@ -43,6 +43,7 @@ Then build and install the app. The steps are in [docs/OPERATIONS.md](docs/OPERA
 - [Adding apps](docs/ADDING_APPS.md)
 - [Decisions](docs/DECISIONS.md)
 - [Secrets](docs/SECRETS.md): where every secret lives
+- [Sibling projects](docs/SIBLINGS.md): stavmail and network, where they stand
 
 ## License
 
