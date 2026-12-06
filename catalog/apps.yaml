@@ -56,6 +56,18 @@ apps:
     name: WireGuard
     categories: [Internet]
 
+  # Bitwarden Password Manager, F-Droid build (no Google Play services / Firebase), from Bitwarden's GitHub
+  # releases. The repo also releases the Authenticator (-bwa tags); -bwpm tags only. Signer checked against
+  # Bitwarden's own F-Droid repo (mobileapp.bitwarden.com/fdroid) and the release's sha256 file, 2026-12-05.
+  - id: com.x8bit.bitwarden
+    source: github
+    url: https://github.com/bitwarden/android
+    releaseFilter: '-bwpm$'
+    apkFilter: '^com\.x8bit\.bitwarden-fdroid\.apk$'
+    signer: de6ec91431557995297bf3e65bc80349bc603a04708160618c86bc9994171c90
+    name: Bitwarden
+    categories: [Security]
+
   # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
   # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart
   # (com.stavmail.mail is a prefix of com.stavmail.mail.play). Same signing key (stavmail-release.keystore).
