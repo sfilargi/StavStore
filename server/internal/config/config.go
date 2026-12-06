@@ -192,6 +192,9 @@ type Env struct {
 	KeepVersions int
 	DefaultABI   string
 	UserAgent    string
+	// PushHosts are the hosts whose https URLs the app may register as UnifiedPush endpoints
+	// (PUSH_HOSTS, comma-separated, default ntfy.stav.cc; "off" disables push).
+	PushHosts []string
 }
 
 // LoadEnv reads configuration from the environment with defaults.
@@ -229,6 +232,13 @@ func LoadEnv() (*Env, error) {
 			return nil, fmt.Errorf("HOST_TOKENS: bad entry %q", kv)
 		}
 		e.HostTokens[strings.ToLower(host)] = tok
+	}
+	if ph := strings.TrimSpace(getenv("PUSH_HOSTS", "ntfy.stav.cc")); ph != "off" {
+		for _, h := range strings.Split(ph, ",") {
+			if h = strings.ToLower(strings.TrimSpace(h)); h != "" {
+				e.PushHosts = append(e.PushHosts, h)
+			}
+		}
 	}
 	if (e.RepoUser == "") != (e.RepoPass == "") {
 		return nil, fmt.Errorf("REPO_USER and REPO_PASS must both be set or both empty")

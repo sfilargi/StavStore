@@ -15,6 +15,7 @@ records (change log, network map) are in the `sfilargi/network` repo (`Migration
 | Container | `stavstore`, image `localhost/stavstore:current` (previous kept as `:previous`), host network, listens `192.168.1.15:8060` plain HTTP, read-only rootfs, all caps dropped, `no-new-privileges` |
 | Firewall | `apps1-stavstore-fw.service` → `/etc/nftables.d/apps1-stavstore-fw.nft`, table `inet apps1_stavstore`: :8060 only from `192.168.0.0/21`, IPv6 dropped ([source](../deploy/apps1/)) |
 | GitHub | Actions variables `STAV_REPO_URL`, `STAV_REPO_FINGERPRINT` set to the values above (2026-12-05) |
+| Push | `PUSH_HOSTS: ntfy.stav.cc` (compose): phones register `https://ntfy.stav.cc/up…` UnifiedPush endpoints at `POST /push/register` (public, like the repo); after a poll that changed the index the server POSTs `sync` to each (log `push sent`). apps1 → `https://ntfy.stav.cc` verified 2026-12-05; ntfy.stav.cc accepts anonymous publishes to `up*` topics (tested 2026-12-05). Phone setup: [OPERATIONS.md](OPERATIONS.md) step 7.6 |
 | Logs | `ssh apps1.lan docker logs stavstore` |
 | Healthcheck | `/stavstore healthcheck` → `GET /healthz` on the `LISTEN` host (`192.168.1.15:8060`; loopback only when `LISTEN` binds all addresses). Until 2026-12-05 19:1x PST it always used `127.0.0.1`, which apps1 refuses (listen is 192.168.1.15 only) → container `unhealthy`, Kuma "apps1: containers healthy" DOWN. Fixed in image `4efab63e-dirty` (branch `fix/healthcheck-host`, deployed with `deploy.sh`; `:previous` = the unfixed image) |
 
@@ -27,6 +28,7 @@ records (change log, network map) are in the `sfilargi/network` repo (`Migration
 | Publish a StavStore APK | `gh release download <tag> -R sfilargi/StavStore -p '*.apk' -D out/` then `deploy/apps1/publish-apk.sh out/StavStore-<ver>.apk` |
 | Poll now | `ssh apps1.lan docker kill -s USR1 stavstore` |
 | Fingerprint | `ssh apps1.lan docker exec stavstore /stavstore fingerprint` |
+| Push endpoints | `ssh apps1.lan docker exec stavstore /stavstore push list` (or `send`, `remove <url>`, `clear`) |
 | Roll back the image | `ssh apps1.lan 'cd /tank/apps/apps1/stavstore && docker tag localhost/stavstore:previous localhost/stavstore:current && docker compose up -d --force-recreate'` |
 
 ## Remove

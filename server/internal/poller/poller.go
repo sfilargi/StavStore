@@ -35,6 +35,8 @@ type Poller struct {
 	Log      *slog.Logger
 	Workers  int
 	Download func(ctx context.Context, url string, hdr http.Header, dst string) (int64, error)
+	// OnIndexChanged runs (in its own goroutine) after a poll cycle published a changed index.
+	OnIndexChanged func()
 
 	mu      sync.Mutex // serialises cycles
 	catMu   sync.RWMutex
@@ -153,6 +155,9 @@ func (p *Poller) Cycle(ctx context.Context) error {
 	changed, err := p.Publish()
 	p.Log.Info("poll cycle done", "apps", len(cat.Apps), "published", published, "failed", failed,
 		"indexChanged", changed, "took", time.Since(start).Round(time.Millisecond))
+	if changed && err == nil && p.OnIndexChanged != nil {
+		go p.OnIndexChanged()
+	}
 	return err
 }
 

@@ -56,6 +56,39 @@ apps:
     name: WireGuard
     categories: [Internet]
 
+  # Bitwarden Password Manager, F-Droid build (no Google Play services / Firebase), from Bitwarden's GitHub
+  # releases. The repo also releases the Authenticator (-bwa tags); -bwpm tags only. Signer checked against
+  # Bitwarden's own F-Droid repo (mobileapp.bitwarden.com/fdroid) and the release's sha256 file, 2026-12-05.
+  - id: com.x8bit.bitwarden
+    source: github
+    url: https://github.com/bitwarden/android
+    releaseFilter: '-bwpm$'
+    apkFilter: '^com\.x8bit\.bitwarden-fdroid\.apk$'
+    signer: de6ec91431557995297bf3e65bc80349bc603a04708160618c86bc9994171c90
+    name: Bitwarden
+    categories: [Security]
+
+  # ntfy (UnifiedPush distributor), F-Droid flavor (no Firebase), from the developer's GitHub releases. Signer
+  # pinned from v1.25.2 (2026-12-05); the play-release APK of the same release has the same key.
+  - id: io.heckel.ntfy
+    source: github
+    url: https://github.com/binwiederhier/ntfy-android
+    apkFilter: '^ntfy-.*-fdroid-release\.apk$'
+    signer: 6e145d7ae685eff75468e5067e03a6c3645453343e4e181dac8b6b17ff67489d
+    name: ntfy
+    categories: [Communication]
+
+  # LocalSend, from the developer's GitHub releases: the per-ABI arm64 APK (no Google code). The release's
+  # *-google-play.apk is a different build with another signing key. Signer pinned from v1.19.0 (2026-12-05);
+  # v1.17.0's arm64 APK has the same key.
+  - id: org.localsend.localsend_app
+    source: github
+    url: https://github.com/localsend/localsend
+    apkFilter: '^LocalSend-.*-android-arm64v8\.apk$'
+    signer: 3220c353a73cfbd0c2f3052471c445324cf452bcba26de1c473a52fe5c44e1d6
+    name: LocalSend
+    categories: [Connectivity]
+
   # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
   # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart
   # (com.stavmail.mail is a prefix of com.stavmail.mail.play). Same signing key (stavmail-release.keystore).
@@ -75,6 +108,18 @@ apps:
     summary: StavMail with Firebase Cloud Messaging alerts, for phones with Google Play services
     website: https://stavmail.com
     categories: [Communication]
+
+  # stavfido2 (own app, https://github.com/sfilargi/stavfido2): FIDO2 security keys over NFC as an Android Credential Manager
+  # provider, without Google Play services. Pushed into data/local by stavfido2's publish-stavstore.
+  # Release keystore stavfido2-release.keystore (created 2026-12-05, OpenBao secret/stavkey/stavfido2-android-signing).
+  - id: org.stavkey.fido2
+    source: local
+    apkFilter: '^org\.stavkey\.fido2-.*\.apk$'
+    signer: cdcd125e0223acff86f8d93c40c88e84ab21917ad1b946bbeee0639e5193f723
+    name: stavfido2
+    summary: FIDO2 / passkey security keys over NFC without Google Play services (Credential Manager provider)
+    license: GPL-3.0-only
+    categories: [Security]
 
   # Add your apps below. Examples (uncomment / adapt):
   # - id: app.organicmaps

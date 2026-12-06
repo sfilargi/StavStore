@@ -17,4 +17,9 @@ object Constants {
     const val NOTIFICATION_ID_INDEX_DOWNLOAD = 7
 
     const val JOB_ID_SYNC = 1
+
+    // StavStore push (stavstore/StavPush.kt)
+    const val JOB_ID_PUSH_SYNC = 2
+    const val JOB_ID_PUSH_REGISTER = 3
+    const val JOB_ID_PUSH_UNREGISTER = 4
 }

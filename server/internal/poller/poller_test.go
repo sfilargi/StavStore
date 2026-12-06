@@ -105,10 +105,26 @@ func TestPublishAndUpgrade(t *testing.T) {
 	gh := newFakeGitHub(t)
 	p, st := setup(t, "apps:\n  - {id: "+pkg+", source: github, url: https://github.com/o/r, categories: [System]}\n", gh)
 	ctx := context.Background()
+	pushed := make(chan struct{}, 10)
+	p.OnIndexChanged = func() { pushed <- struct{}{} }
+	expectPush := func(want bool) {
+		t.Helper()
+		select {
+		case <-pushed:
+			if !want {
+				t.Fatal("OnIndexChanged ran for an unchanged index")
+			}
+		case <-time.After(time.Second):
+			if want {
+				t.Fatal("OnIndexChanged did not run after the index changed")
+			}
+		}
+	}
 
 	if err := p.Cycle(ctx); err != nil {
 		t.Fatal(err)
 	}
+	expectPush(true)
 	vs, _ := st.Versions(pkg)
 	if len(vs) != 1 || vs[0].VersionCode != 37 || vs[0].Signer != fixtureSigner {
 		t.Fatalf("after cycle 1: %+v", vs)
@@ -142,6 +158,7 @@ func TestPublishAndUpgrade(t *testing.T) {
 	if err := p.Cycle(ctx); err != nil {
 		t.Fatal(err)
 	}
+	expectPush(false)
 	if changed, _ := p.Publish(); changed {
 		t.Fatal("index should be unchanged")
 	}
@@ -151,6 +168,7 @@ func TestPublishAndUpgrade(t *testing.T) {
 	if err := p.Cycle(ctx); err != nil {
 		t.Fatal(err)
 	}
+	expectPush(true)
 	vs, _ = st.Versions(pkg)
 	if len(vs) != 2 || vs[0].VersionCode != 43 || vs[0].Changelog != "changes in 43" {
 		t.Fatalf("after upgrade: %+v", vs)

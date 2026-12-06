@@ -20,6 +20,7 @@ services:
       CATALOG_FILE: /catalog/apps.yaml
       LISTEN: 192.168.1.15:8060
       PUBLIC_URL: https://apk.stavros.fi
+      PUSH_HOSTS: ntfy.stav.cc   # UnifiedPush endpoints phones may register (docs/DEPLOYMENT.md)
     volumes:
       - ./data:/data
       - ./catalog:/catalog:ro

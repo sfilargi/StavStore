@@ -25,6 +25,7 @@ import (
 	"stavstore/server/internal/index"
 	"stavstore/server/internal/obtainium"
 	"stavstore/server/internal/poller"
+	"stavstore/server/internal/push"
 	"stavstore/server/internal/source"
 	"stavstore/server/internal/store"
 	"stavstore/server/internal/web"
@@ -46,6 +47,8 @@ commands:
                             re-evaluates them (use after approving a signer change)
   healthcheck               exit 0 if the local server answers /healthz
   inspect <apk>...          print package, version, ABIs and the effective signer (for DEVICE_SDK)
+  push list|send|remove <url>|clear
+                            list UnifiedPush endpoints, push "sync" to all now, remove one, remove all
 `
 
 func main() {
@@ -73,6 +76,8 @@ func main() {
 		err = healthcheck()
 	case "inspect":
 		err = inspect(os.Args[2:])
+	case "push":
+		err = pushCmd(log, os.Args[2:])
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	default:
@@ -90,6 +95,7 @@ type app struct {
 	store  *store.Store
 	signer *index.Signer
 	poller *poller.Poller
+	push   *push.Notifier
 }
 
 func setup(log *slog.Logger) (*app, error) {
@@ -127,7 +133,15 @@ func setup(log *slog.Logger) (*app, error) {
 	if env.GitHubToken == "" {
 		log.Warn("GITHUB_TOKEN not set: GitHub allows only 60 API requests/hour unauthenticated")
 	}
-	return &app{env: env, store: st, signer: signer, poller: p}, nil
+	n := &push.Notifier{Store: st, Hosts: env.PushHosts, Log: log, Client: &http.Client{
+		Timeout: 20 * time.Second,
+		// never follow a redirect off the allowed hosts
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
+	if n.Enabled() {
+		p.OnIndexChanged = func() { n.NotifyAll(context.Background()) }
+	}
+	return &app{env: env, store: st, signer: signer, poller: p, push: n}, nil
 }
 
 func serve(log *slog.Logger) error {
@@ -137,7 +151,7 @@ func serve(log *slog.Logger) error {
 	}
 	defer a.store.Close()
 	log.Info("starting", "listen", a.env.Listen, "repo", a.env.RepoAddress(), "fingerprint", a.signer.Fingerprint(),
-		"apps", len(a.poller.Catalog().Apps), "auth", a.env.RepoUser != "")
+		"apps", len(a.poller.Catalog().Apps), "auth", a.env.RepoUser != "", "pushHosts", strings.Join(a.env.PushHosts, ","))
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -176,7 +190,7 @@ func serve(log *slog.Logger) error {
 	srv := &http.Server{
 		Addr: a.env.Listen,
 		Handler: (&web.Server{Env: a.env, Store: a.store, Signer: a.signer, Catalog: a.poller.Catalog,
-			StoreAppID: storeID, Log: log}).Handler(),
+			StoreAppID: storeID, Log: log, Push: a.push}).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errc := make(chan error, 1)
@@ -341,4 +355,56 @@ func setDeviceSDK() {
 			apk.DeviceSDK = n
 		}
 	}
+}
+
+func pushCmd(log *slog.Logger, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: stavstore push list|send|remove <url>|clear")
+	}
+	a, err := setup(log)
+	if err != nil {
+		return err
+	}
+	defer a.store.Close()
+	switch args[0] {
+	case "list":
+		eps, err := a.store.PushEndpoints()
+		if err != nil {
+			return err
+		}
+		for _, e := range eps {
+			lastOK := "never"
+			if !e.LastOK.IsZero() {
+				lastOK = e.LastOK.Format(time.RFC3339)
+			}
+			fmt.Printf("%s\tcreated=%s seen=%s lastOK=%s failures=%d\n", e.URL,
+				e.Created.Format(time.RFC3339), e.Seen.Format(time.RFC3339), lastOK, e.Failures)
+		}
+		fmt.Fprintf(os.Stderr, "%d endpoint(s); allowed hosts: %s\n", len(eps), strings.Join(a.env.PushHosts, ","))
+	case "send":
+		if !a.push.Enabled() {
+			return errors.New("push is off (PUSH_HOSTS=off)")
+		}
+		a.push.NotifyAll(context.Background())
+	case "remove":
+		if len(args) != 2 {
+			return errors.New("usage: stavstore push remove <url>")
+		}
+		ok, err := a.store.RemovePushEndpoint(args[1])
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return errors.New("no such endpoint")
+		}
+	case "clear":
+		n, err := a.store.ClearPushEndpoints()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("removed %d endpoint(s)\n", n)
+	default:
+		return fmt.Errorf("unknown push command %q", args[0])
+	}
+	return nil
 }
