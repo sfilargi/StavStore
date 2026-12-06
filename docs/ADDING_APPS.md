@@ -83,6 +83,7 @@ apps:
 | WireGuard (`com.wireguard.android`) | html `https://download.wireguard.com/android-client/` | Official APKs; the GitHub repo publishes none | `84a13fa2…3d4127` |
 
 | Bitwarden (`com.x8bit.bitwarden`) | github bitwarden/android, tags `*-bwpm` (not the Authenticator's `*-bwa`), asset `com.x8bit.bitwarden-fdroid.apk` | F-Droid build: no Play services / Firebase (the other asset, `com.x8bit.bitwarden.apk`, has them) | `de6ec914…171c90` (same as Bitwarden's F-Droid repo) |
+| ntfy (`io.heckel.ntfy`) | github binwiederhier/ntfy-android, asset `ntfy-*-fdroid-release.apk` (prereleases skipped) | F-Droid flavor: no Firebase; UnifiedPush distributor | `6e145d7a…67489d` (same key on the release's play APK) |
 | StavMail (`com.stavmail.mail`, foss) | local, files `com.stavmail.mail-*.apk` pushed by stavmail's `docker/android/publish-stavstore` | Own app; no Google code | `243f53fc…b7b996` |
 | StavMail Google push (`com.stavmail.mail.play`) | local, files `com.stavmail.mail.play-*.apk` (same script) | Own app's `play` flavor (FCM); own package id since 2026-12-05 | `243f53fc…b7b996` |
 

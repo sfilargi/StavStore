@@ -68,6 +68,16 @@ apps:
     name: Bitwarden
     categories: [Security]
 
+  # ntfy (UnifiedPush distributor), F-Droid flavor (no Firebase), from the developer's GitHub releases. Signer
+  # pinned from v1.25.2 (2026-12-05); the play-release APK of the same release has the same key.
+  - id: io.heckel.ntfy
+    source: github
+    url: https://github.com/binwiederhier/ntfy-android
+    apkFilter: '^ntfy-.*-fdroid-release\.apk$'
+    signer: 6e145d7ae685eff75468e5067e03a6c3645453343e4e181dac8b6b17ff67489d
+    name: ntfy
+    categories: [Communication]
+
   # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
   # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart
   # (com.stavmail.mail is a prefix of com.stavmail.mail.play). Same signing key (stavmail-release.keystore).
