@@ -21,6 +21,7 @@ type GitLab struct {
 }
 
 type glRelease struct {
+	Name            string `json:"name"`
 	TagName         string `json:"tag_name"`
 	Description     string `json:"description"`
 	UpcomingRelease bool   `json:"upcoming_release"`
@@ -69,7 +70,7 @@ func (s *GitLab) Latest(ctx context.Context, app *config.App) (*Release, error) 
 		hdr.Set("PRIVATE-TOKEN", tok)
 	}
 	base := fmt.Sprintf("%s://%s/api/v4/projects/%s", scheme, u.Host, url.PathEscape(path))
-	body, err := s.F.Get(ctx, base+"/releases?per_page=20", hdr)
+	body, err := s.F.Get(ctx, base+"/releases?per_page="+releasePage(app), hdr)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +91,7 @@ func (s *GitLab) Latest(ctx context.Context, app *config.App) (*Release, error) 
 		}
 	}
 	for _, r := range rels {
-		if r.UpcomingRelease && !app.Prerelease {
+		if !releaseWanted(app, r.Name, r.TagName, r.UpcomingRelease) {
 			continue
 		}
 		var assets []Asset

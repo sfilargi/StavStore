@@ -16,8 +16,9 @@ Apps live in `catalog/apps.yaml`. After editing:
 | `url` | yes (except `local`) | See the per-source table below. |
 | `apkFilter` | no | Regex against the asset name or URL. When set, it alone decides which assets qualify; otherwise only `*.apk` names do. |
 | `abi` | no | Preferred ABI for per-ABI releases. Default `DEFAULT_ABI` (`arm64-v8a`). Universal APKs are the fallback; other ABIs are ignored. |
+| `releaseFilter` | no (`github`, `gitlab`, `forgejo`) | Regex against the release name and tag. When set, it alone decides which releases qualify (the upstream prerelease flag is ignored) and 100 releases are listed instead of 20. For projects that mix channels in one release list, e.g. Brave: `'^Release v'`. |
 | `prerelease` | no | Accept pre-releases (GitHub/Forgejo `prerelease`, GitLab upcoming releases, F-Droid release channels). Default `false`. |
-| `signer` | no | SHA-256 of the APK signing certificate (lowercase hex; `:` separators allowed). When empty, the first APK's signer is pinned (trust on first use). |
+| `signer` | no | SHA-256 of the APK signing certificate (lowercase hex; `:` separators allowed). When empty, the first APK's signer is pinned (trust on first use). For APKs that rotate keys (APK Signature Scheme v3.1, e.g. Signal, WhatsApp) it is the certificate effective on `DEVICE_SDK` (default 36), which is what the phone compares. |
 | `repoFingerprint` | no (`fdroid` only) | Pin for a third-party F-Droid repo's index key. Built in for f-droid.org and IzzyOnDroid. |
 | `versionRegex` | no (`html` only) | Regex with one capture group that pulls a version out of each link; the highest version wins. |
 | `allowDowngrade` | no | Publish even if the versionCode isn't higher. |
@@ -64,11 +65,24 @@ apps:
 ## Finding the signer
 
 - **Before adding the app:** leave `signer` empty. After the first poll, `/status` and the log line `pinning signer (trust on first use)` show it. Copy it into the catalog to make the pin explicit.
-- **From an APK on disk:**
+- **From an APK on disk** (prints package, version, ABIs and the effective signer for `DEVICE_SDK`):
   ```sh
-  ./dev android apksigner verify --print-certs /src/path/to.apk
+  docker compose --profile dev run --rm -T -v /path/to/dir:/apks:ro dev go run ./cmd/stavstore inspect /apks/app.apk
+  ssh apps1.lan docker exec stavstore /stavstore inspect /data/repo/<id>_<versionCode>.apk   # production
   ```
-  Use the `SHA-256 digest` value. The path must be inside the repo.
+  Prefer this over `apksigner --print-certs`: for key-rotating APKs `apksigner` lists both the old (v3.0) and the rotated (v3.1) certificate; the pin must be the one `inspect` prints.
+- **Check it against the publisher** when they publish one (e.g. Signal lists its pre-rotation certificate `29:F3:4E:5F:…:BA:26` on signal.org/android/apk; the rotated v3.1 key is signed by it in the APK's lineage).
+
+## Catalog apps (2026-12-05)
+
+| App | Source | Why this source | Signer (Android 16) |
+|---|---|---|---|
+| Brave (`com.brave.browser`) | GitHub `brave/brave-browser`, `releaseFilter '^Release v'`, `BraveMonoarm64.apk` | Official; stable channel only; no Play services needed | `9c2db705…bf18ac` (DN "Chris Lacy / Digital Ashes", Brave's key since Link Bubble) |
+| Signal (`org.thoughtcrime.securesms`) | GitHub `signalapp/Signal-Android`, `github-prod-universal` asset | Official play-free build (no FCM dependency) | `4be4f6cd…518cd8` (v3.1; v3.0 `29f34e5f…76ba26`) |
+| WhatsApp (`com.whatsapp`) | direct `https://www.whatsapp.com/android/current/WhatsApp.apk` | Official APK; WhatsApp has no GitHub releases | `fb920d38…f4a6c2` (v3.1; v3.0 `3987d043…ce5d44`) |
+| WireGuard (`com.wireguard.android`) | html `https://download.wireguard.com/android-client/` | Official APKs; the GitHub repo publishes none | `84a13fa2…3d4127` |
+
+WhatsApp's APK has no PNG launcher icon, so it shows without an icon unless `icon:` is set.
 
 ## Importing from Obtainium
 

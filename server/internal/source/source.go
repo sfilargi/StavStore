@@ -395,3 +395,21 @@ func ownerRepo(raw string) (host, owner, repo string, err error) {
 	}
 	return u.Host, parts[0], strings.TrimSuffix(parts[1], ".git"), nil
 }
+
+// releaseWanted decides whether a forge release qualifies. With releaseFilter set, the filter (matched
+// against the release name and the tag) alone decides; otherwise prereleases need prerelease: true.
+func releaseWanted(app *config.App, name, tag string, prerelease bool) bool {
+	if re := app.ReleaseRe(); re != nil {
+		return re.MatchString(name) || re.MatchString(tag)
+	}
+	return !prerelease || app.Prerelease
+}
+
+// releasePage is how many releases to list: more when a releaseFilter has to skip other channels
+// (e.g. Brave publishes many Nightly/Beta releases between stable ones).
+func releasePage(app *config.App) string {
+	if app.ReleaseRe() != nil {
+		return "100"
+	}
+	return "20"
+}

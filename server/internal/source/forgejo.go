@@ -19,6 +19,7 @@ type Forgejo struct {
 }
 
 type fjRelease struct {
+	Name       string `json:"name"`
 	TagName    string `json:"tag_name"`
 	Body       string `json:"body"`
 	Draft      bool   `json:"draft"`
@@ -61,7 +62,7 @@ func (s *Forgejo) Latest(ctx context.Context, app *config.App) (*Release, error)
 		hdr.Set("Authorization", "token "+tok)
 	}
 	base := fmt.Sprintf("%s://%s/api/v1/repos/%s/%s", scheme, host, owner, repo)
-	body, err := s.F.Get(ctx, base+"/releases?limit=20", hdr)
+	body, err := s.F.Get(ctx, base+"/releases?limit="+releasePage(app), hdr)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +82,7 @@ func (s *Forgejo) Latest(ctx context.Context, app *config.App) (*Release, error)
 		}
 	}
 	for _, r := range rels {
-		if r.Draft || (r.Prerelease && !app.Prerelease) {
+		if r.Draft || !releaseWanted(app, r.Name, r.TagName, r.Prerelease) {
 			continue
 		}
 		var assets []Asset

@@ -68,7 +68,7 @@ func (g *GitHub) Latest(ctx context.Context, app *config.App) (*Release, error) 
 		return nil, err
 	}
 	base := fmt.Sprintf("%s/repos/%s/%s", g.APIBase, owner, repo)
-	body, err := g.F.Get(ctx, base+"/releases?per_page=20", g.headers())
+	body, err := g.F.Get(ctx, base+"/releases?per_page="+releasePage(app), g.headers())
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func (g *GitHub) Latest(ctx context.Context, app *config.App) (*Release, error) 
 		}
 	}
 	for _, r := range rels {
-		if r.Draft || (r.Prerelease && !app.Prerelease) {
+		if r.Draft || !releaseWanted(app, r.Name, r.TagName, r.Prerelease) {
 			continue
 		}
 		var assets []Asset

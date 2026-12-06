@@ -14,6 +14,48 @@ apps:
     summary: Self-hosted app store client (Droid-ify fork)
     categories: [System]
 
+  # Signers: effective signing certificate on Android 16 (DEVICE_SDK 36), checked 2026-12-05 with
+  # `stavstore inspect` on the official APKs (see docs/ADDING_APPS.md).
+
+  # Brave: GitHub stable releases only ("Release v…"; Brave's prerelease flag is unreliable). Works without
+  # Google Play services. Certificate DN "Chris Lacy / Digital Ashes" is Brave's historical key (Link Bubble).
+  - id: com.brave.browser
+    source: github
+    url: https://github.com/brave/brave-browser
+    releaseFilter: '^Release v'
+    apkFilter: '^BraveMonoarm64\.apk$'
+    signer: 9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac
+    name: Brave
+    categories: [Internet]
+
+  # Signal: GitHub "github-prod" universal build (the play-free build with its own update/notification path).
+  # Rotated key (v3.1, Android 13+); the pre-rotation certificate is 29f34e5f…ba26, as published by Signal.
+  - id: org.thoughtcrime.securesms
+    source: github
+    url: https://github.com/signalapp/Signal-Android
+    apkFilter: '^Signal-Android-github-prod-universal-release-.*\.apk$'
+    signer: 4be4f6cd5be844083e900279dc822af65a547fecc26aba7ff1f5203a45518cd8
+    name: Signal
+    categories: [Communication]
+
+  # WhatsApp: official direct APK from whatsapp.com (not on GitHub). Rotated key (v3.1, Android 13+);
+  # pre-rotation certificate 3987d043…5d44.
+  - id: com.whatsapp
+    source: direct
+    url: https://www.whatsapp.com/android/current/WhatsApp.apk
+    signer: fb920d381bee1b2093f27dc8f13d994da629dc91887d0529b35c9a2dc4f4a6c2
+    name: WhatsApp
+    categories: [Communication]
+
+  # WireGuard: official APKs from download.wireguard.com (the GitHub repo publishes no APKs).
+  - id: com.wireguard.android
+    source: html
+    url: https://download.wireguard.com/android-client/
+    versionRegex: 'com\.wireguard\.android-([0-9.]+)\.apk'
+    signer: 84a13fa2c4e0064b0c11654b8a86574b7a9b9352a3834cee32455b061c3d4127
+    name: WireGuard
+    categories: [Internet]
+
   # Add your apps below. Examples (uncomment / adapt):
   # - id: app.organicmaps
   #   source: github

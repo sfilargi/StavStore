@@ -43,7 +43,7 @@
 3. **Vetting:** a failure here moves the APK to `/data/quarantine/` with a `.reason.txt` and shows the error on `/status`. The checks:
    - The signature verifies (v1/v2/v3). An APK with a prepended DEX (the "Janus" exploit) is rejected.
    - The package name equals the catalog `id`.
-   - The signer equals `signer` from the catalog, or else the signer pinned on first use (TOFU). A change is reported as `SIGNER CHANGED` and the APK is never published.
+   - The signer equals `signer` from the catalog, or else the signer pinned on first use (TOFU). A change is reported as `SIGNER CHANGED` and the APK is never published. "Signer" is the certificate effective on `DEVICE_SDK` (default 36): for key-rotating APKs (v3.1) that is the rotated key, which Droid-ify reads from `apkContentsSigners` on the phone.
    - For F-Droid sources, the signer and file hash also match the upstream index entry.
    - `versionCode` is greater than the newest published version, unless `allowDowngrade` is set.
 4. **Publish:**

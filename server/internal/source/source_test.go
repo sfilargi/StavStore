@@ -251,3 +251,41 @@ func TestFDroidVerifiesAndPins(t *testing.T) {
 		t.Fatalf("expected pin failure, got %v", err)
 	}
 }
+
+// Brave-style channels: stable releases are named "Release vX", Nightly/Beta are interleaved, and the
+// prerelease flag is unreliable. releaseFilter alone decides and the listing asks for 100 releases.
+func TestGitHubReleaseFilter(t *testing.T) {
+	var page string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/o/r/releases":
+			page = r.URL.Query().Get("per_page")
+			fmt.Fprint(w, `[
+			 {"tag_name":"v1.103.7","name":"Nightly v1.103.7","assets":[{"id":1,"name":"BraveMonoarm64.apk","browser_download_url":"https://x/n.apk"}]},
+			 {"tag_name":"v1.102.62","name":"Beta v1.102.62","assets":[{"id":2,"name":"BraveMonoarm64.apk","browser_download_url":"https://x/b.apk"}]},
+			 {"tag_name":"v1.101.62","name":"Release v1.101.62 (Chromium 159)","prerelease":true,"assets":[
+			   {"id":3,"name":"BraveMonoarm64.apk","browser_download_url":"https://x/r.apk"},
+			   {"id":4,"name":"Bravearm64Universal.apk","browser_download_url":"https://x/u.apk"}]}]`)
+		case "/repos/o/r":
+			fmt.Fprint(w, `{"name":"r"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	gh := &GitHub{F: newFetcher(t), APIBase: srv.URL}
+	app := mkApp(t, "  - {id: com.brave.browser, source: github, url: https://github.com/o/r, releaseFilter: '^Release v', apkFilter: '^BraveMonoarm64\\.apk$'}\n")
+	rel, err := gh.Latest(context.Background(), app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.Version != "v1.101.62" || len(rel.Assets) != 1 || rel.Assets[0].URL != "https://x/r.apk" {
+		t.Fatalf("release %+v", rel)
+	}
+	if page != "100" {
+		t.Fatalf("per_page = %q, want 100", page)
+	}
+	if _, err := config.ParseCatalog([]byte("apps:\n  - {id: a.b, source: html, url: https://x, releaseFilter: x}\n")); err == nil {
+		t.Fatal("releaseFilter accepted for html source")
+	}
+}

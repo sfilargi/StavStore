@@ -41,6 +41,9 @@ type App struct {
 	APKFilter string `yaml:"apkFilter,omitempty"`
 	// VersionRegex (html only): first capture group extracts a sortable version from links.
 	VersionRegex string `yaml:"versionRegex,omitempty"`
+	// ReleaseFilter (github/gitlab/forgejo): regex matched against the release name and tag. When set it
+	// alone decides which releases qualify; the upstream prerelease flag is ignored.
+	ReleaseFilter string `yaml:"releaseFilter,omitempty"`
 	// ABI preferred when a release ships per-ABI APKs. Defaults to env DEFAULT_ABI.
 	ABI        string `yaml:"abi,omitempty"`
 	Prerelease bool   `yaml:"prerelease,omitempty"`
@@ -63,7 +66,11 @@ type App struct {
 
 	filter  *regexp.Regexp
 	version *regexp.Regexp
+	release *regexp.Regexp
 }
+
+// ReleaseRe returns the compiled ReleaseFilter (nil when unset).
+func (a *App) ReleaseRe() *regexp.Regexp { return a.release }
 
 // Filter returns the compiled APKFilter (nil when unset).
 func (a *App) Filter() *regexp.Regexp { return a.filter }
@@ -148,6 +155,16 @@ func (a *App) validate() error {
 	if a.APKFilter != "" {
 		if a.filter, err = regexp.Compile(a.APKFilter); err != nil {
 			return fmt.Errorf("apkFilter: %w", err)
+		}
+	}
+	if a.ReleaseFilter != "" {
+		switch a.Source {
+		case "github", "gitlab", "forgejo":
+		default:
+			return fmt.Errorf("releaseFilter is only supported for github, gitlab and forgejo sources")
+		}
+		if a.release, err = regexp.Compile(a.ReleaseFilter); err != nil {
+			return fmt.Errorf("releaseFilter: %w", err)
 		}
 	}
 	if a.VersionRegex != "" {

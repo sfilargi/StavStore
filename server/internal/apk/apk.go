@@ -47,6 +47,10 @@ type Info struct {
 }
 
 // Inspect parses and verifies an APK. The signature must verify.
+// DeviceSDK is the Android API level of the phones the repo serves (GrapheneOS on Android 16 = 36). It selects
+// the effective signer of APKs that rotate keys with APK Signature Scheme v3.1. Set from env DEVICE_SDK.
+var DeviceSDK = 36
+
 func Inspect(file string) (*Info, error) {
 	f, err := os.Open(file)
 	if err != nil {
@@ -91,6 +95,14 @@ func Inspect(file string) (*Info, error) {
 	cert := signingCert(res)
 	if cert == nil {
 		return nil, errors.New("no signing certificate found")
+	}
+	// APK Signature Scheme v3.1 (key rotation targeted at newer SDKs): the signer Android reports as
+	// apkContentsSigners depends on the device SDK. Use the one effective on DeviceSDK, which is what the
+	// client compares against on the phone.
+	if devRes, devErr := apkverifier.VerifyWithSdkVersion(file, nil, int32(DeviceSDK), int32(DeviceSDK)); devErr == nil {
+		if c := signingCert(devRes); c != nil {
+			cert = c
+		}
 	}
 	sum := sha256.Sum256(cert)
 	info.Signer = hex.EncodeToString(sum[:])

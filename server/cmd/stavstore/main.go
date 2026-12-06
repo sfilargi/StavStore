@@ -12,12 +12,14 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"gopkg.in/yaml.v3"
 
+	"stavstore/server/internal/apk"
 	"stavstore/server/internal/config"
 	"stavstore/server/internal/index"
 	"stavstore/server/internal/obtainium"
@@ -42,6 +44,7 @@ commands:
   retry <app-id>            forget processed/rejected assets of an app so the next poll
                             re-evaluates them (use after approving a signer change)
   healthcheck               exit 0 if the local server answers /healthz
+  inspect <apk>...          print package, version, ABIs and the effective signer (for DEVICE_SDK)
 `
 
 func main() {
@@ -50,6 +53,7 @@ func main() {
 	if len(os.Args) > 1 {
 		cmd = os.Args[1]
 	}
+	setDeviceSDK()
 	var err error
 	switch cmd {
 	case "serve":
@@ -66,6 +70,8 @@ func main() {
 		err = retry(os.Args[2:])
 	case "healthcheck":
 		err = healthcheck()
+	case "inspect":
+		err = inspect(os.Args[2:])
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	default:
@@ -292,4 +298,30 @@ func healthcheck() error {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// inspect prints what the pipeline sees in local APK files: package, version, effective signer (for
+// DEVICE_SDK), ABIs. Use it to find the signer to pin in catalog/apps.yaml.
+func inspect(args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: stavstore inspect <apk>...")
+	}
+	for _, f := range args {
+		info, err := apk.Inspect(f)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f, err)
+		}
+		fmt.Printf("%s\n  package: %s\n  version: %s (%d)\n  minSdk/targetSdk: %d/%d\n  abis: %s\n  signer (sdk %d): %s\n  sha256: %s\n",
+			f, info.Package, info.VersionName, info.VersionCode, info.MinSDK, info.TargetSDK,
+			strings.Join(info.NativeCode, " "), apk.DeviceSDK, info.Signer, info.SHA256)
+	}
+	return nil
+}
+
+func setDeviceSDK() {
+	if v := os.Getenv("DEVICE_SDK"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			apk.DeviceSDK = n
+		}
+	}
 }
