@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -287,9 +288,12 @@ func healthcheck() error {
 	if addr == "" {
 		addr = ":8080"
 	}
+	u, err := healthURL(addr)
+	if err != nil {
+		return err
+	}
 	c := &http.Client{Timeout: 3 * time.Second}
-	port := addr[strings.LastIndex(addr, ":")+1:]
-	resp, err := c.Get("http://127.0.0.1:" + port + "/healthz")
+	resp, err := c.Get(u)
 	if err != nil {
 		return err
 	}
@@ -298,6 +302,19 @@ func healthcheck() error {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// healthURL is the /healthz URL for the LISTEN address: its own host when it binds a specific one (apps1 listens on
+// 192.168.1.15 only, so 127.0.0.1 would be refused), else loopback.
+func healthURL(listen string) (string, error) {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return "", fmt.Errorf("LISTEN %q: %w", listen, err)
+	}
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+	}
+	return "http://" + net.JoinHostPort(host, port) + "/healthz", nil
 }
 
 // inspect prints what the pipeline sees in local APK files: package, version, effective signer (for

@@ -16,6 +16,7 @@ records (change log, network map) are in the `sfilargi/network` repo (`Migration
 | Firewall | `apps1-stavstore-fw.service` → `/etc/nftables.d/apps1-stavstore-fw.nft`, table `inet apps1_stavstore`: :8060 only from `192.168.0.0/21`, IPv6 dropped ([source](../deploy/apps1/)) |
 | GitHub | Actions variables `STAV_REPO_URL`, `STAV_REPO_FINGERPRINT` set to the values above (2026-12-05) |
 | Logs | `ssh apps1.lan docker logs stavstore` |
+| Healthcheck | `/stavstore healthcheck` → `GET /healthz` on the `LISTEN` host (`192.168.1.15:8060`; loopback only when `LISTEN` binds all addresses). Until 2026-12-05 19:1x PST it always used `127.0.0.1`, which apps1 refuses (listen is 192.168.1.15 only) → container `unhealthy`, Kuma "apps1: containers healthy" DOWN. Fixed in image `4efab63e-dirty` (branch `fix/healthcheck-host`, deployed with `deploy.sh`; `:previous` = the unfixed image) |
 
 ## Procedures (run from a checkout on dev1)
 
