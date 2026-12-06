@@ -1,0 +1,30 @@
+# StavStore catalog server on apps1 — /tank/apps/apps1/stavstore/docker-compose.yml
+# (+ .no-auto-update: local image, nothing to pull). Source: StavStore repo deploy/apps1/.
+# Host network: listens on 192.168.1.15:8060 (plain HTTP); apps1-stavstore-fw.nft limits it to 192.168.0.0/21.
+# Public: https://apk.stavros.fi and https://apk.stav.cc via the gateway Caddy (TLS there).
+services:
+  stavstore:
+    image: localhost/stavstore:current
+    container_name: stavstore
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    env_file:
+      - path: .env          # GITHUB_TOKEN (0600, optional)
+        required: false
+    environment:
+      TZ: "America/Los_Angeles"
+      DATA_DIR: /data
+      CATALOG_FILE: /catalog/apps.yaml
+      LISTEN: 192.168.1.15:8060
+      PUBLIC_URL: https://apk.stavros.fi
+    volumes:
+      - ./data:/data
+      - ./catalog:/catalog:ro
+    healthcheck:
+      test: ["CMD", "/stavstore", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

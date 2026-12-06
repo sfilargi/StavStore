@@ -1,0 +1,12 @@
+[Unit]
+Description=apps1 StavStore firewall (:8060 limited to 192.168.0.0/21)
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/apps1-stavstore-fw.nft
+ExecStop=/usr/sbin/nft delete table inet apps1_stavstore
+
+[Install]
+WantedBy=multi-user.target

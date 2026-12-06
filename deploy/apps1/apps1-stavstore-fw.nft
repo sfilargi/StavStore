@@ -1,0 +1,13 @@
+#!/usr/sbin/nft -f
+# apps1 StavStore firewall — /etc/nftables.d/apps1-stavstore-fw.nft, loaded by apps1-stavstore-fw.service.
+# Own table only (no "flush ruleset"). stavstore uses the host network, so filter on input:
+# only 192.168.0.0/21 (gateway Caddy 192.168.1.1, LAN, VPN clients masqueraded as 192.168.1.1) may reach :8060.
+table inet apps1_stavstore
+delete table inet apps1_stavstore
+table inet apps1_stavstore {
+  chain input {
+    type filter hook input priority filter - 1; policy accept;
+    tcp dport 8060 ip saddr != 192.168.0.0/21 counter drop
+    tcp dport 8060 meta nfproto ipv6 counter drop
+  }
+}

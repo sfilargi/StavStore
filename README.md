@@ -39,6 +39,7 @@ Then build and install the app. The steps are in [docs/OPERATIONS.md](docs/OPERA
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Operations](docs/OPERATIONS.md): setup, deploy, upgrade, backup, key rotation, upstream merges
+- [Deployment](docs/DEPLOYMENT.md): the production instance at https://apk.stavros.fi (apps1)
 - [Adding apps](docs/ADDING_APPS.md)
 - [Decisions](docs/DECISIONS.md)
 - [Secrets](docs/SECRETS.md): where every secret lives

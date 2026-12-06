@@ -84,3 +84,13 @@
 
 **Implication:** anyone with write access to the GitHub repo can produce a StavStore APK signed with the real key. Keep the keystore backed up offline too; losing it forces a reinstall on every phone.
 
+## 2026-12-05: Production on apps1, public at apk.stavros.fi
+
+**Decision (owner):** the catalog runs as a Docker stack on `apps1`, published at `https://apk.stavros.fi` and `https://apk.stav.cc` through the gateway Caddy, like the other public home services. This supersedes "LAN/VPN only" above for production; "no auth" stays.
+
+**Why:** phones get updates anywhere without the VPN, and the gateway already terminates TLS (Let's Encrypt, PQC hybrid `X25519MLKEM768`).
+
+**Implication:** the catalog list, `/status` and every published APK are readable from the internet. Integrity is unchanged (signed index pinned in the app, per-APK hash and signer checks). The server port 8060 on apps1 accepts only the LAN (nftables), so the internet reaches it only through Caddy.
+
+**Root page:** `/` is a download page for the StavStore app and `/stavstore.apk` is the direct link (owner request), so a new phone needs only the hostname.
+

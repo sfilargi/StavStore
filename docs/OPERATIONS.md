@@ -6,11 +6,13 @@ Source: public GitHub repo `sfilargi/StavStore` (`git@github.com:sfilargi/StavSt
 
 ## First-time setup
 
+The production instance on apps1 is already set up: see [DEPLOYMENT.md](DEPLOYMENT.md) for its procedures. The steps below are for a fresh instance.
+
 1. **Configure the server.**
    ```sh
    cp .env.example .env
    ```
-   Set `PUBLIC_URL` to the address the phone reaches over LAN/VPN, e.g. `http://192.168.1.10:8080` or a Tailscale IP. Also set `GITHUB_TOKEN`; see [SECRETS.md](SECRETS.md). Leave `REPO_USER`/`REPO_PASS` empty (no auth, see [DECISIONS.md](DECISIONS.md)).
+   Set `PUBLIC_URL` to the address the phone reaches, e.g. `https://apk.stavros.fi` (production, [DEPLOYMENT.md](DEPLOYMENT.md)) or `http://192.168.1.10:8080` on a LAN. Also set `GITHUB_TOKEN`; see [SECRETS.md](SECRETS.md). Leave `REPO_USER`/`REPO_PASS` empty (no auth, see [DECISIONS.md](DECISIONS.md)).
 2. **Add apps** to `catalog/apps.yaml` ([ADDING_APPS.md](ADDING_APPS.md)), then check it:
    ```sh
    ./dev validate
@@ -46,7 +48,7 @@ Source: public GitHub repo `sfilargi/StavStore` (`git@github.com:sfilargi/StavSt
 
    Either way the APK is copied into the catalog's `/data/local/` and a poll is triggered. `app.stavstore` (`source: local`) then appears in the repo, and `/download/stavstore.apk` serves it.
 7. **Install on the phone (GrapheneOS):**
-   1. In the browser, open `PUBLIC_URL/download/stavstore.apk`.
+   1. In the browser, open `PUBLIC_URL` (production: `https://apk.stavros.fi`) and tap **Download StavStore** (`PUBLIC_URL/stavstore.apk`).
    2. Allow the browser to install unknown apps when Android asks, and install the APK.
    3. Open StavStore. The StavStore repo is pre-configured with its fingerprint. Pull down to sync.
    4. Under Settings → Installer, keep **Session installer**.

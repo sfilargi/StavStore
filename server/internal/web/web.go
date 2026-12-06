@@ -3,6 +3,7 @@ package web
 
 import (
 	"crypto/subtle"
+	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -52,8 +53,9 @@ func (s *Server) Handler() http.Handler {
 	repoFS := http.StripPrefix("/fdroid/repo/", noListing(http.FileServer(http.Dir(repoDir))))
 	mux.Handle("GET /fdroid/repo/", s.auth(repoFS))
 	mux.Handle("GET /status", s.auth(http.HandlerFunc(s.status)))
+	mux.Handle("GET /stavstore.apk", s.auth(http.HandlerFunc(s.downloadStoreApp)))
 	mux.Handle("GET /download/stavstore.apk", s.auth(http.HandlerFunc(s.downloadStoreApp)))
-	mux.Handle("GET /{$}", s.auth(http.HandlerFunc(s.status)))
+	mux.Handle("GET /{$}", s.auth(http.HandlerFunc(s.home)))
 	return logRequests(s.Log, mux)
 }
 
@@ -98,6 +100,59 @@ func (s *Server) downloadStoreApp(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, f)
 }
 
+var homeTmpl = template.Must(template.New("home").Parse(`<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.RepoName}}</title>
+<style>
+body{font:16px system-ui,sans-serif;margin:0;color:#111;background:#fafafa}
+main{max-width:34rem;margin:0 auto;padding:2rem 1.25rem}
+h1{margin:0 0 .25rem}.muted{color:#666}code{font-size:13px;word-break:break-all}
+.dl{display:block;margin:1.5rem 0;padding:1rem;border-radius:.75rem;background:#126E82;color:#fff;
+text-align:center;text-decoration:none;font-size:1.15rem;font-weight:600}
+.dl small{display:block;font-weight:400;opacity:.85;font-size:.85rem}
+ol{padding-left:1.25rem}li{margin:.35rem 0}
+</style></head><body><main>
+<h1>{{.RepoName}}</h1>
+<p class="muted">Self-hosted app store for Android.</p>
+{{if .Version}}<a class="dl" href="/stavstore.apk">Download StavStore<small>{{.Version}} · {{.Size}}</small></a>
+<ol>
+<li>Open the downloaded <code>stavstore.apk</code> and allow your browser to install unknown apps.</li>
+<li>Open StavStore; this repo is already configured.</li>
+<li>Allow StavStore to install unknown apps, so it can update apps silently.</li>
+</ol>{{else}}<p><b>The StavStore app has not been published yet.</b></p>{{end}}
+<p class="muted">Repo: <code>{{.Address}}</code><br>Fingerprint: <code>{{.Fingerprint}}</code><br>
+<a href="{{.AddLink}}">Add to another F-Droid client</a> · <a href="/status">Catalog status</a></p>
+</main></body></html>`))
+
+func (s *Server) home(w http.ResponseWriter, _ *http.Request) {
+	data := map[string]any{
+		"RepoName": s.Catalog().Repo.Name, "Address": s.Env.RepoAddress(),
+		"Fingerprint": s.Signer.Fingerprint(), "AddLink": s.addLink(),
+	}
+	if vs, err := s.Store.Versions(s.StoreAppID); err == nil && len(vs) > 0 {
+		data["Version"] = vs[0].VersionName
+		if fi, err := os.Stat(filepath.Join(s.Env.DataDir, "repo", vs[0].APKName)); err == nil {
+			data["Size"] = fmt.Sprintf("%.1f MB", float64(fi.Size())/1e6)
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = homeTmpl.Execute(w, data)
+}
+
+// addLink is the fdroidrepo(s):// deep link that adds this repo (with its fingerprint) to an F-Droid client.
+func (s *Server) addLink() template.URL {
+	addr := s.Env.RepoAddress()
+	u, err := url.Parse(addr)
+	if err != nil {
+		return template.URL(addr)
+	}
+	scheme := "fdroidrepo"
+	if u.Scheme == "https" {
+		scheme = "fdroidrepos"
+	}
+	return template.URL(scheme + "://" + u.Host + u.Path + "?fingerprint=" + s.Signer.Fingerprint())
+}
+
 type statusRow struct {
 	ID, Name, Source, Version, Signer, LastCheck, LastError string
 	VersionCode                                             int64
@@ -116,7 +171,7 @@ th{background:#eee}.err{color:#b00020;font-size:12px}code{font-size:12px;word-br
 <p>Repo address: <code>{{.Address}}</code><br>
 Fingerprint: <code>{{.Fingerprint}}</code><br>
 <a href="{{.AddLink}}">Add repo to an F-Droid client</a> ·
-<a href="/download/stavstore.apk">Download StavStore app</a></p>
+<a href="/stavstore.apk">Download StavStore app</a></p>
 <table><tr><th>App</th><th>Source</th><th>Version</th><th>Last check</th></tr>
 {{range .Rows}}<tr><td><b>{{.Name}}</b><br><span class="muted">{{.ID}}</span>{{if .Disabled}} (disabled){{end}}</td>
 <td>{{.Source}}</td><td>{{if .Version}}{{.Version}} <span class="muted">({{.VersionCode}})</span>{{else}}—{{end}}</td>
@@ -148,20 +203,10 @@ func (s *Server) status(w http.ResponseWriter, _ *http.Request) {
 		}
 		rows = append(rows, row)
 	}
-	addr := s.Env.RepoAddress()
-	u, _ := url.Parse(addr)
-	add := addr
-	if u != nil {
-		scheme := "fdroidrepo"
-		if u.Scheme == "https" {
-			scheme = "fdroidrepos"
-		}
-		add = scheme + "://" + u.Host + u.Path + "?fingerprint=" + s.Signer.Fingerprint()
-	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = statusTmpl.Execute(w, map[string]any{
-		"RepoName": cat.Repo.Name, "Address": addr, "Fingerprint": s.Signer.Fingerprint(),
-		"AddLink": template.URL(add), "Rows": rows, "Now": time.Now().Format(time.RFC3339),
+		"RepoName": cat.Repo.Name, "Address": s.Env.RepoAddress(), "Fingerprint": s.Signer.Fingerprint(),
+		"AddLink": s.addLink(), "Rows": rows, "Now": time.Now().Format(time.RFC3339),
 	})
 }
 

@@ -1,0 +1,5 @@
+# StavStore (apps1 :8060): public signed F-Droid repo, no auth (StavStore docs/DECISIONS.md).
+# Appended to the gateway /etc/caddy/Caddyfile.
+apk.stav.cc, apk.stavros.fi {
+	reverse_proxy 192.168.1.15:8060
+}

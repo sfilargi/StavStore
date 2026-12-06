@@ -121,4 +121,3 @@ func CompareVersions(a, b string) int {
 	}
 	return len(pa) - len(pb)
 }
-

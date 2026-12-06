@@ -71,22 +71,22 @@ func BuildV1(r Repo, apps []App) ([]byte, error) {
 		Localized            map[string]map[string]string `json:"localized,omitempty"`
 	}
 	type v1Pkg struct {
-		Added        int64    `json:"added"`
-		APKName      string   `json:"apkName"`
-		Hash         string   `json:"hash"`
-		HashType     string   `json:"hashType"`
-		MinSDK       int      `json:"minSdkVersion"`
-		TargetSDK    int      `json:"targetSdkVersion"`
-		MaxSDK       int      `json:"maxSdkVersion,omitempty"`
-		PackageName  string   `json:"packageName"`
-		Signer       string   `json:"signer"`
-		Size         int64    `json:"size"`
-		UsesPerm     [][]any  `json:"uses-permission,omitempty"`
-		UsesPerm23   [][]any  `json:"uses-permission-sdk-23,omitempty"`
-		Features     []string `json:"features,omitempty"`
-		NativeCode   []string `json:"nativecode,omitempty"`
-		VersionCode  int64    `json:"versionCode"`
-		VersionName  string   `json:"versionName"`
+		Added       int64    `json:"added"`
+		APKName     string   `json:"apkName"`
+		Hash        string   `json:"hash"`
+		HashType    string   `json:"hashType"`
+		MinSDK      int      `json:"minSdkVersion"`
+		TargetSDK   int      `json:"targetSdkVersion"`
+		MaxSDK      int      `json:"maxSdkVersion,omitempty"`
+		PackageName string   `json:"packageName"`
+		Signer      string   `json:"signer"`
+		Size        int64    `json:"size"`
+		UsesPerm    [][]any  `json:"uses-permission,omitempty"`
+		UsesPerm23  [][]any  `json:"uses-permission-sdk-23,omitempty"`
+		Features    []string `json:"features,omitempty"`
+		NativeCode  []string `json:"nativecode,omitempty"`
+		VersionCode int64    `json:"versionCode"`
+		VersionName string   `json:"versionName"`
 	}
 	type v1Repo struct {
 		Timestamp   int64  `json:"timestamp"`

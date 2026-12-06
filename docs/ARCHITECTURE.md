@@ -10,9 +10,10 @@
  │            ─► /data/repo/<id>_<versionCode>.apk             │
  │ index: index-v1.json/.jar, index-v2.json, entry.json/.jar   │
  │        signed with /data/keys/repo.key (RSA-4096, JAR v1)   │
- │ web:   /fdroid/repo/*, /status, /download/... (auth opt.)   │
+ │ web:   / (download page), /stavstore.apk, /fdroid/repo/*,   │
+ │        /status (auth optional, off in production)           │
  └─────────────────────────────────────────────────────────────┘
-        │  LAN / VPN only
+        │  HTTPS via gateway Caddy: apk.stavros.fi (production, docs/DEPLOYMENT.md)
         ▼
  StavStore app (Droid-ify fork) ─ syncs index-v1.jar (verifies fingerprint),
  downloads APKs, checks hash + signer + permissions, installs via PackageInstaller session
