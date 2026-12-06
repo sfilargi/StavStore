@@ -1,4 +1,5 @@
 import com.android.build.gradle.internal.tasks.factory.dependsOn
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -9,6 +10,19 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+// StavStore: repo address/fingerprint/credentials are read from app/stavstore.properties
+// (gitignored), or the file named by env STAV_PROPERTIES (used by scripts/e2e-emulator.sh).
+// See docs/OPERATIONS.md. Missing file => no pre-configured repo.
+val stavProps = Properties().apply {
+    val f = System.getenv("STAV_PROPERTIES")?.let { file(it) } ?: rootProject.file("stavstore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun stavProp(key: String): String = stavProps.getProperty(key, "").trim()
+fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+// StavStore revision on top of the upstream Droid-ify version. Bump for every StavStore release.
+val stavRevision = 1
+
 android {
     namespace = "com.looker.droidify"
     compileSdk {
@@ -18,18 +32,37 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.looker.droidify"
+        applicationId = "app.stavstore"
         minSdk = 23
-        versionName = "0.7.8"
-        versionCode = 780
+        versionName = "0.7.8-stav.$stavRevision"
+        versionCode = 780 * 100 + stavRevision
+
+        buildConfigField("String", "STAV_REPO_URL", stavProp("repo.url").asBuildConfigString())
+        buildConfigField("String", "STAV_REPO_FINGERPRINT", stavProp("repo.fingerprint").asBuildConfigString())
+        buildConfigField("String", "STAV_REPO_USER", stavProp("repo.user").asBuildConfigString())
+        buildConfigField("String", "STAV_REPO_PASS", stavProp("repo.pass").asBuildConfigString())
 
         testInstrumentationRunner = "com.looker.droidify.TestRunner"
     }
 
     androidResources.generateLocaleConfig = true
 
+    // StavStore: release signing from secrets/ (gitignored). Env vars come from secrets/keystore.env.
+    val stavKeystore = rootProject.file(System.getenv("STAV_KEYSTORE") ?: "../secrets/stavstore-release.jks")
+    signingConfigs {
+        if (stavKeystore.exists()) {
+            create("stavRelease") {
+                storeFile = stavKeystore
+                storePassword = System.getenv("STAV_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("STAV_KEY_ALIAS") ?: "stavstore"
+                keyPassword = System.getenv("STAV_KEY_PASSWORD") ?: System.getenv("STAV_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("stavRelease")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

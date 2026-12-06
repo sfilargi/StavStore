@@ -1,0 +1,25 @@
+# StavStore catalog — the source of truth for what the repo publishes.
+# Field reference: docs/ADDING_APPS.md. Apply changes with: ./dev reload
+repo:
+  name: StavStore
+  description: Self-hosted curated app repository.
+
+apps:
+  # The StavStore client itself. scripts/release-app.sh drops signed builds into /data/local.
+  - id: app.stavstore
+    source: local
+    name: StavStore
+    summary: Self-hosted app store client (Droid-ify fork)
+    categories: [System]
+
+  # Add your apps below. Examples (uncomment / adapt):
+  # - id: app.organicmaps
+  #   source: github
+  #   url: https://github.com/organicmaps/organicmaps
+  #   apkFilter: 'web-release\.apk$'
+  # - id: org.mian.gitnex
+  #   source: forgejo
+  #   url: https://codeberg.org/gitnex/GitNex
+  # - id: com.programminghoch10.RotationControl
+  #   source: fdroid
+  #   url: https://apt.izzysoft.de/fdroid/index/apk/com.programminghoch10.RotationControl

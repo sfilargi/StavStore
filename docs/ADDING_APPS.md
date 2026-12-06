@@ -1,0 +1,82 @@
+# Adding apps
+
+Apps live in `catalog/apps.yaml`. After editing:
+
+```sh
+./dev validate   # checks the file
+./dev reload     # running server re-reads it and polls
+```
+
+## Fields
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | Android package name. The downloaded APK must have exactly this package. |
+| `source` | yes | `github`, `gitlab`, `forgejo`, `fdroid`, `html`, `direct`, `local` |
+| `url` | yes (except `local`) | See the per-source table below. |
+| `apkFilter` | no | Regex against the asset name or URL. When set, it alone decides which assets qualify; otherwise only `*.apk` names do. |
+| `abi` | no | Preferred ABI for per-ABI releases. Default `DEFAULT_ABI` (`arm64-v8a`). Universal APKs are the fallback; other ABIs are ignored. |
+| `prerelease` | no | Accept pre-releases (GitHub/Forgejo `prerelease`, GitLab upcoming releases, F-Droid release channels). Default `false`. |
+| `signer` | no | SHA-256 of the APK signing certificate (lowercase hex; `:` separators allowed). When empty, the first APK's signer is pinned (trust on first use). |
+| `repoFingerprint` | no (`fdroid` only) | Pin for a third-party F-Droid repo's index key. Built in for f-droid.org and IzzyOnDroid. |
+| `versionRegex` | no (`html` only) | Regex with one capture group that pulls a version out of each link; the highest version wins. |
+| `allowDowngrade` | no | Publish even if the versionCode isn't higher. |
+| `disabled` | no | Keep the entry but stop polling and publishing it. |
+| `name`, `summary`, `description`, `icon`, `license`, `author`, `website`, `categories` | no | Override the metadata shown in the app. `icon` is an image URL. |
+
+## Sources
+
+| `source` | `url` | Notes |
+|---|---|---|
+| `github` | `https://github.com/<owner>/<repo>` | Releases API. Uses `GITHUB_TOKEN`. Repeat checks use conditional requests, which don't count against the rate limit. |
+| `gitlab` | `https://gitlab.com/<group>/<project>` (self-hosted too) | Release asset links, plus `/uploads/…apk` links in release notes. Token via `HOST_TOKENS`. |
+| `forgejo` | `https://codeberg.org/<owner>/<repo>` (any Forgejo/Gitea) | Release assets. Token via `HOST_TOKENS`. |
+| `fdroid` | Repo address (`https://example.org/fdroid/repo`), `https://f-droid.org/packages/<id>/`, or `https://apt.izzysoft.de/fdroid/index/apk/<id>` | Verified index-v2. Highest versionCode with a compatible ABI wins. The signer and hash must match the upstream index. |
+| `html` | Page containing APK links | Collects `href`/`src` links plus bare `…apk` URLs. Use `apkFilter` and `versionRegex` to pin the right link. |
+| `direct` | Fixed APK URL | Changes are detected through `ETag`/`Last-Modified`/`Content-Length`, and through the file hash. |
+| `local` | — | Picks the newest file in `/data/local/` whose name starts with `id` (or matches `apkFilter`). |
+
+## Examples
+
+```yaml
+apps:
+  - id: app.organicmaps
+    source: github
+    url: https://github.com/organicmaps/organicmaps
+    apkFilter: 'web-release\.apk$'
+
+  - id: org.mian.gitnex
+    source: forgejo
+    url: https://codeberg.org/gitnex/GitNex
+
+  - id: org.fdroid.fdroid
+    source: fdroid
+    url: https://f-droid.org/packages/org.fdroid.fdroid/
+
+  - id: com.example.app
+    source: html
+    url: https://example.com/download
+    apkFilter: 'example-[0-9.]+\.apk$'
+    versionRegex: 'example-([0-9.]+)\.apk'
+    signer: 'aa:bb:...'   # 64 hex chars
+```
+
+## Finding the signer
+
+- **Before adding the app:** leave `signer` empty. After the first poll, `/status` and the log line `pinning signer (trust on first use)` show it. Copy it into the catalog to make the pin explicit.
+- **From an APK on disk:**
+  ```sh
+  ./dev android apksigner verify --print-certs /src/path/to.apk
+  ```
+  Use the `SHA-256 digest` value. The path must be inside the repo.
+
+## Importing from Obtainium
+
+1. In Obtainium, go to Settings → Export and copy the JSON into the repo, e.g. `obtainium-export.json`. Don't commit it.
+2. Convert it:
+   ```sh
+   ./dev go run ./cmd/stavstore import-obtainium /src/obtainium-export.json > /tmp/imported.yaml
+   ```
+   This converts GitHub, GitLab, Codeberg/Forgejo, F-Droid/IzzyOnDroid, HTML and direct-link apps. It maps `apkFilterRegEx`, `includePrereleases`, `customLinkFilterRegex` and `versionExtractionRegEx`.
+3. Apps it can't map are listed on stderr: Play Store, APKMirror, inverted filters and the like.
+4. Paste the `apps:` entries into `catalog/apps.yaml`, then run `./dev validate`.

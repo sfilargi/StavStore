@@ -1,0 +1,19 @@
+# Live smoke-test catalog: one real app per source type. Used by scripts/smoke.sh.
+repo:
+  name: StavStore smoke
+apps:
+  - id: org.fossify.math
+    source: github
+    url: https://github.com/FossifyOrg/Calculator
+  - id: org.mian.gitnex
+    source: forgejo
+    url: https://codeberg.org/gitnex/GitNex
+  - id: de.kaffeemitkoffein.tinyweatherforecastgermany
+    source: forgejo
+    url: https://codeberg.org/Starfish/TinyWeatherForecastGermany
+  - id: com.programminghoch10.RotationControl
+    source: fdroid
+    url: https://apt.izzysoft.de/fdroid/index/apk/com.programminghoch10.RotationControl
+  - id: org.fdroid.fdroid
+    source: fdroid
+    url: https://f-droid.org/packages/org.fdroid.fdroid/

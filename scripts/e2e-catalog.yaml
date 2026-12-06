@@ -1,0 +1,7 @@
+# Emulator end-to-end catalog (scripts/e2e-emulator.sh): one tiny real app from IzzyOnDroid.
+repo:
+  name: StavStore e2e
+apps:
+  - id: com.programminghoch10.RotationControl
+    source: fdroid
+    url: https://apt.izzysoft.de/fdroid/index/apk/com.programminghoch10.RotationControl

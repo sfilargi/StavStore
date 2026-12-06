@@ -87,7 +87,13 @@ data class Repository(
             )
         }
 
-        val defaultRepositories = listOf(
+        // StavStore: only the self-hosted StavStore repo is pre-configured (see StavStoreConfig).
+        // Upstream's list is kept below, unused, to keep upstream merges conflict-free.
+        val defaultRepositories: List<Repository>
+            get() = listOfNotNull(com.looker.droidify.stavstore.StavStoreConfig.repository())
+
+        @Suppress("unused")
+        val upstreamDefaultRepositories = listOf(
             defaultRepository(
                 address = "https://f-droid.org/repo",
                 name = "F-Droid",

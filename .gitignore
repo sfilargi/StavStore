@@ -1,0 +1,12 @@
+# Secrets (locations documented in docs/SECRETS.md)
+.env
+secrets/*
+!secrets/.gitkeep
+app/stavstore.properties
+
+# Build outputs
+/out/
+app/**/build/
+app/.gradle/
+app/.kotlin/
+app/local.properties

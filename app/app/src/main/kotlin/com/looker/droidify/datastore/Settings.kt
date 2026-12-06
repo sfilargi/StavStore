@@ -34,8 +34,8 @@ data class Settings(
     val dynamicTheme: Boolean = false,
     val installerType: InstallerType = InstallerType.Default,
     val legacyInstallerComponent: LegacyInstallerComponent? = null,
-    val autoUpdate: Boolean = false,
-    val autoSync: AutoSync = AutoSync.WIFI_ONLY,
+    val autoUpdate: Boolean = true, // StavStore: curated repo, update automatically
+    val autoSync: AutoSync = AutoSync.ALWAYS, // StavStore: sync on any network (LAN/VPN)
     val sortOrder: SortOrder = SortOrder.UPDATED,
     val proxy: ProxyPreference = ProxyPreference(),
     val cleanUpInterval: Duration = 12.hours,
@@ -48,8 +48,8 @@ data class Settings(
     val homeScreenSwiping: Boolean = true,
     val enabledRepoIds: Set<Int> = emptySet(),
     val deleteApkOnInstall: Boolean = false,
-    val dlStatsEnabled: Boolean = true,
-    val rbLogsEnabled: Boolean = true,
+    val dlStatsEnabled: Boolean = false, // StavStore: no third-party download stats
+    val rbLogsEnabled: Boolean = false, // StavStore: no third-party reproducible-build logs
 )
 
 @OptIn(ExperimentalSerializationApi::class)

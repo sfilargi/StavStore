@@ -1,0 +1,63 @@
+name: stavstore
+
+services:
+  # Production catalog server.
+  catalog:
+    build:
+      context: .
+      dockerfile: docker/server.Dockerfile
+    image: stavstore-catalog:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /data
+      CATALOG_FILE: /catalog/apps.yaml
+    volumes:
+      - stavstore-data:/data
+      - ./catalog:/catalog:ro
+    ports:
+      - "${LISTEN_ADDR:-0.0.0.0}:${LISTEN_PORT:-8080}:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/stavstore", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Go toolchain (tests, lint, ad-hoc go commands). Profile keeps it out of `up`.
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      dockerfile: docker/go-dev.Dockerfile
+    image: stavstore-go-dev:latest
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+      GOCACHE: /cache/go-build
+      GOMODCACHE: /cache/go-mod
+    volumes:
+      - .:/src
+      - go-cache:/cache
+
+  # Android SDK + JDK for building the StavStore app (Droid-ify fork).
+  android:
+    profiles: ["android"]
+    build:
+      context: .
+      dockerfile: docker/android-build.Dockerfile
+    image: stavstore-android-build:latest
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /src/app
+    environment:
+      HOME: /home/builder
+      GRADLE_USER_HOME: /cache/gradle
+    volumes:
+      - .:/src
+      - gradle-cache:/cache/gradle
+
+volumes:
+  stavstore-data:
+  go-cache:
+  gradle-cache:

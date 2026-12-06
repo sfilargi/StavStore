@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# StavStore developer entrypoint. Everything runs in Docker; nothing is installed on the host.
+set -euo pipefail
+cd "$(dirname "$0")"
+export UID GID="$(id -g)"
+
+dc() { docker compose "$@"; }
+go_run() { dc --profile dev run --rm -T dev "$@"; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  go)           go_run go "$@" ;;
+  test)         go_run go test ./... "$@" ;;
+  vet)          go_run go vet ./... ;;
+  fmt)          go_run gofmt -l -w . ;;
+  shell)        dc --profile dev run --rm dev bash ;;
+  build-server) dc build catalog ;;
+  up)           dc up -d --build catalog ;;
+  down)         dc down ;;
+  logs)         dc logs -f catalog ;;
+  reload)       dc kill -s SIGHUP catalog ;;   # re-read catalog/apps.yaml, then poll
+  poll)         dc kill -s SIGUSR1 catalog ;;  # poll now
+  validate)     go_run go run ./cmd/stavstore validate /src/catalog/apps.yaml ;;
+  smoke)        scripts/smoke.sh "$@" ;;
+  e2e)          scripts/e2e-emulator.sh "$@" ;;
+  client-fixture) scripts/client-fixture.sh ;;
+  release-app)  scripts/release-app.sh ;;
+  cli)          dc exec catalog /stavstore "$@" ;;
+  build-app)    dc --profile android run --rm -T android ./gradlew --no-daemon "${@:-:app:assembleRelease}" ;;
+  android)      dc --profile android run --rm android "$@" ;;
+  *) cat <<USAGE
+usage: ./dev <command>
+  test [args]      go test ./... (in container)
+  vet | fmt        go vet / gofmt
+  go <args>        any go command in the dev container
+  shell            interactive dev container
+  build-server     build the catalog image
+  up | down | logs run the catalog service
+  reload           re-read catalog/apps.yaml in the running server and poll
+  poll             poll all sources now
+  validate         validate catalog/apps.yaml
+  smoke            live smoke test against real upstreams (throwaway volume)
+  e2e              emulator end-to-end test: server + app in a KVM Android emulator
+  client-fixture   regenerate the server-made index used by the app unit test
+  release-app      build signed StavStore APK and publish it via the catalog
+  cli <args>       run /stavstore <args> inside the running catalog
+  build-app [task] gradle task for the app (default :app:assembleRelease)
+  android <cmd>    run a command in the android build container
+USAGE
+  ;;
+esac
