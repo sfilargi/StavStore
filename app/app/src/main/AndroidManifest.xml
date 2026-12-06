@@ -165,6 +165,18 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- StavStore push (stavstore/StavPush.kt) -->
+        <service
+            android:name=".stavstore.StavPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".stavstore.StavPushJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service
             android:name=".service.DownloadService"
             android:foregroundServiceType="dataSync" />

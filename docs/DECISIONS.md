@@ -94,3 +94,15 @@
 
 **Root page:** `/` is a download page for the StavStore app and `/stavstore.apk` is the direct link (owner request), so a new phone needs only the hostname.
 
+
+## 2026-12-05: Push-triggered sync over UnifiedPush, default ntfy.stav.cc
+
+**Request (owner):** enable UnifiedPush in the store, default `https://ntfy.stav.cc`; chosen variant: push-triggered updates.
+
+**Decision:** the app registers with the phone's UnifiedPush distributor (ntfy, installed from StavStore) and sends the endpoint to the catalog server; the server pushes after every index change, and the app runs its normal sync + auto-update job ([ARCHITECTURE.md](ARCHITECTURE.md#push)). The periodic 12-hour sync stays as the fallback.
+
+**Why this shape:**
+- UnifiedPush keeps Google out (GrapheneOS without Play services) and reuses the ntfy server already running for StavMail.
+- The push carries no data, so it needs no encryption and can't inject anything: the sync still checks the signed, pinned index.
+- Registration stays unauthenticated (no auth anywhere, see "LAN/VPN only, no auth"). The server only POSTs to allowed origins (`PUSH_HOSTS`, default `ntfy.stav.cc`), follows no redirects, and keeps at most 100 endpoints, so the endpoint can't be used to make it call arbitrary URLs. Someone could fill the 100 slots with junk ntfy topics, which would block new phones from registering (existing ones keep working); `stavstore push clear` resets it.
+- "Default ntfy.stav.cc" lives in two places: the server's `PUSH_HOSTS` default and the ntfy app's Default server setting on the phone (the distributor, not StavStore, picks the push server; an upstream APK can't be preset).

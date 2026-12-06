@@ -21,7 +21,7 @@ fun stavProp(key: String): String = stavProps.getProperty(key, "").trim()
 fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 // StavStore revision on top of the upstream Droid-ify version. Bump for every StavStore release.
-val stavRevision = 1
+val stavRevision = 2
 
 android {
     namespace = "com.looker.droidify"
@@ -134,6 +134,8 @@ kotlin {
 
 dependencies {
     implementation(libs.material)
+    // StavStore push (UnifiedPush connector; no Google dependency)
+    implementation(libs.unifiedpush.connector)
     implementation(libs.core.ktx)
     implementation(libs.activity)
     implementation(libs.appcompat)

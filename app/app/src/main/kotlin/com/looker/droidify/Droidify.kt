@@ -27,6 +27,7 @@ import com.looker.droidify.installer.InstallManager
 import com.looker.droidify.network.Downloader
 import com.looker.droidify.receivers.InstalledAppReceiver
 import com.looker.droidify.service.SyncService
+import com.looker.droidify.stavstore.StavPush
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.extension.getDrawableCompat
 import com.looker.droidify.utility.common.extension.getInstalledPackagesCompat
@@ -75,6 +76,7 @@ class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Prov
         checkLanguage()
         updatePreference()
         appScope.launch { installer() }
+        StavPush.refresh(this)
         if (databaseUpdated) {
             appScope.launch {
                 SyncService.forceSyncAll(applicationContext)

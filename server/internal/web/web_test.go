@@ -12,6 +12,7 @@ import (
 
 	"stavstore/server/internal/config"
 	"stavstore/server/internal/index"
+	"stavstore/server/internal/push"
 	"stavstore/server/internal/store"
 )
 
@@ -100,5 +101,58 @@ func TestHomeServesStoreApp(t *testing.T) {
 			w.Header().Get("Content-Type") != "application/vnd.android.package-archive" {
 			t.Errorf("%s: code %d type %q body %q", p, w.Code, w.Header().Get("Content-Type"), w.Body.String())
 		}
+	}
+}
+
+func TestPushRegister(t *testing.T) {
+	dir := t.TempDir()
+	st, _ := store.Open(filepath.Join(dir, "s.db"))
+	defer st.Close()
+	cat, _ := config.ParseCatalog([]byte("apps: []\n"))
+	lg := slog.New(slog.NewTextHandler(io.Discard, nil))
+	mk := func(hosts ...string) http.Handler {
+		return (&Server{Env: &config.Env{DataDir: dir, PublicURL: "http://h"}, Store: st,
+			Catalog: func() *config.Catalog { return cat }, Log: lg,
+			Push: &push.Notifier{Store: st, Hosts: hosts, Log: lg}}).Handler()
+	}
+	h := mk("ntfy.stav.cc")
+	do := func(h http.Handler, path, body string) int {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("POST", path, strings.NewReader(body)))
+		return w.Code
+	}
+	ep := `{"endpoint":"https://ntfy.stav.cc/upAbcDef123456?up=1"}`
+	cases := []struct {
+		path, body string
+		code       int
+	}{
+		{"/push/register", ep, http.StatusNoContent},
+		{"/push/register", ep, http.StatusNoContent}, // idempotent
+		{"/push/register", `{"endpoint":"https://evil.example/x"}`, http.StatusBadRequest},
+		{"/push/register", `{"endpoint":"http://ntfy.stav.cc/up"}`, http.StatusBadRequest},
+		{"/push/register", `not json`, http.StatusBadRequest},
+		{"/push/register", `{"endpoint":"https://ntfy.stav.cc/` + strings.Repeat("a", 3000) + `"}`, http.StatusBadRequest},
+	}
+	for _, c := range cases {
+		if got := do(h, c.path, c.body); got != c.code {
+			t.Errorf("POST %s %.60s = %d, want %d", c.path, c.body, got, c.code)
+		}
+	}
+	if eps, _ := st.PushEndpoints(); len(eps) != 1 {
+		t.Fatalf("endpoints = %d, want 1", len(eps))
+	}
+	if got := do(h, "/push/unregister", ep); got != http.StatusNoContent {
+		t.Errorf("unregister = %d", got)
+	}
+	if eps, _ := st.PushEndpoints(); len(eps) != 0 {
+		t.Fatalf("endpoints after unregister = %d", len(eps))
+	}
+	if got := do(mk(), "/push/register", ep); got != http.StatusNotFound {
+		t.Errorf("push off: register = %d, want 404", got)
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/push/register", nil))
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("GET /push/register = %d", w.Code)
 	}
 }

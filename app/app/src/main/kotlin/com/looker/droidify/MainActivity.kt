@@ -1,5 +1,6 @@
 package com.looker.droidify
 
+import com.looker.droidify.stavstore.StavPush
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -138,6 +139,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         requestNotificationPermission(request = notificationPermission::launch)
+        StavPush.setup(this)
 
         supportFragmentManager.addFragmentOnAttachListener { _, _ ->
             hideKeyboard()

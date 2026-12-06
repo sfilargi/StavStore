@@ -26,11 +26,23 @@
 | `config` | Parses and validates `catalog/apps.yaml` (unknown keys are errors) and the environment. |
 | `source` | One implementation per source type, plus the shared `Fetcher`. The `Fetcher` sends conditional requests, caches bodies in SQLite, caps in-flight requests per host, and blocks a host until the reset time after a 403/429. |
 | `apk` | Manifest parsing (`avast/apkparser`) and v1/v2/v3 signature verification (`avast/apkverifier`). Also native ABIs and a best-effort launcher icon. |
-| `store` | SQLite at `/data/state.db`: HTTP cache, app state (pinned signer, metadata, last error), published versions, processed-asset keys, upstream repo pins. |
+| `store` | SQLite at `/data/state.db`: HTTP cache, app state (pinned signer, metadata, last error), published versions, processed-asset keys, upstream repo pins, push endpoints. |
 | `index` | F-Droid index v1/v2 builders, JAR signer/verifier (`smallstep/pkcs7`), atomic publish. |
 | `poller` | The poll → vet → publish pipeline, icon selection, pruning (`KEEP_VERSIONS`), quarantine. |
 | `web` | HTTP handlers. |
+| `push` | UnifiedPush endpoint validation and delivery ([Push](#push)). |
 | `obtainium` | Converts an Obtainium export into catalog YAML. |
+
+## Push
+
+The app gets new versions within seconds of a publish instead of at its next periodic sync (12 h):
+
+1. **Register (app):** at start, StavStore registers with the phone's UnifiedPush distributor (the ntfy app, server `https://ntfy.stav.cc`). The distributor answers with an endpoint URL, which `StavPushJob` posts to `POST /push/register` (`{"endpoint": "…"}`). Re-registered at most daily; a changed endpoint replaces the old one (`/push/unregister`).
+2. **Store (server):** the endpoint must be on an allowed origin (`PUSH_HOSTS`, default `ntfy.stav.cc` = `https://ntfy.stav.cc` only; `off` disables push). At most 100 endpoints (`push.MaxEndpoints`); further new ones get 503. Table `push_endpoints` in `state.db`.
+3. **Push (server):** after a poll cycle that changed the index (`Poller.OnIndexChanged`), the server POSTs the body `sync` (`TTL: 86400`) to every endpoint. No redirects are followed. 404/410 remove the endpoint; so do 10 consecutive failures.
+4. **Sync (app):** any message schedules a one-off job (`Constants.JOB_ID_PUSH_SYNC`) running `SyncService.Job`, the periodic job's service: sync, then auto-update. The job uses the auto-sync setting's network/charging conditions; expedited when possible.
+
+The message has no content the app trusts: a forged push only causes a sync, and a sync only accepts the signed, pinned index. Registration is unauthenticated like the rest of the server; the origin allow-list stops it from making the server POST anywhere else. Endpoint URLs are capability URLs for the ntfy topic (whoever has one can push to that phone's StavStore), so the server logs only their origin.
 
 ## Pipeline rules
 
@@ -83,6 +95,7 @@ Droid-ify v0.7.8, added as a squashed git subtree. The StavStore diff is kept mi
 |---|---|
 | `app/app/build.gradle.kts` | `applicationId app.stavstore`; version `0.7.8-stav.N` and versionCode `780*100+N`; `BuildConfig.STAV_REPO_*` from `app/stavstore.properties`; release signing from `secrets/`. |
 | `…/stavstore/StavStoreConfig.kt` | Builds the single default repo, including the basic-auth header. |
+| `…/stavstore/StavPush.kt`, `StavPushService.kt`, `StavPushJob.kt`; `AndroidManifest.xml` (the two services); `Droidify.kt` (`StavPush.refresh`), `MainActivity.kt` (`StavPush.setup`); `utility/common/Constants.kt` (job ids 2–4); `gradle/libs.versions.toml` + `build.gradle.kts` (`org.unifiedpush.android:connector` 3.3.6) | [Push](#push). The connector depends only on Tink's Web Push code (vendored in the AAR) and the Kotlin stdlib; the APK has no `com.google.android.gms`/Firebase classes (checked with `dexdump`, 2026-12-05). |
 | `…/model/Repository.kt` | `defaultRepositories` returns only the StavStore repo; upstream's list is kept as `upstreamDefaultRepositories` (unused). |
 | `…/datastore/Settings.kt` | Defaults: auto-update on, auto-sync on any network, third-party download stats and reproducible-build logs off. |
 | `res/values/strings.xml`, launcher icon resources | Label "StavStore", a new icon, and cleartext HTTP allowed in release builds (see DECISIONS.md). |

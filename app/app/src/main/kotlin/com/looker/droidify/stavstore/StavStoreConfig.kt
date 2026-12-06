@@ -19,9 +19,12 @@ object StavStoreConfig {
             description = "Self-hosted StavStore catalog.",
             enabled = true,
             fingerprint = BuildConfig.STAV_REPO_FINGERPRINT.trim().uppercase(),
-            authentication = authentication(BuildConfig.STAV_REPO_USER, BuildConfig.STAV_REPO_PASS),
+            authentication = authorization(),
         )
     }
+
+    /** Basic auth header for the built-in repo, or "" (no auth). */
+    fun authorization(): String = authentication(BuildConfig.STAV_REPO_USER, BuildConfig.STAV_REPO_PASS)
 
     /** Same format EditRepositoryFragment stores: "Basic base64(user:pass)". */
     private fun authentication(user: String, pass: String): String =

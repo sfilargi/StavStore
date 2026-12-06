@@ -2,6 +2,8 @@
 package web
 
 import (
+	"encoding/json"
+	"errors"
 	"crypto/subtle"
 	"fmt"
 	"html/template"
@@ -17,6 +19,7 @@ import (
 
 	"stavstore/server/internal/config"
 	"stavstore/server/internal/index"
+	"stavstore/server/internal/push"
 	"stavstore/server/internal/store"
 )
 
@@ -28,6 +31,7 @@ type Server struct {
 	Catalog    func() *config.Catalog
 	StoreAppID string
 	Log        *slog.Logger
+	Push       *push.Notifier // nil or no hosts: push registration answers 404
 }
 
 var iconsDirRe = regexp.MustCompile(`^/fdroid/repo/icons(-\d+)?/`)
@@ -56,6 +60,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /stavstore.apk", s.auth(http.HandlerFunc(s.downloadStoreApp)))
 	mux.Handle("GET /download/stavstore.apk", s.auth(http.HandlerFunc(s.downloadStoreApp)))
 	mux.Handle("GET /{$}", s.auth(http.HandlerFunc(s.home)))
+	mux.Handle("POST /push/register", s.auth(http.HandlerFunc(s.pushRegister)))
+	mux.Handle("POST /push/unregister", s.auth(http.HandlerFunc(s.pushUnregister)))
 	return logRequests(s.Log, mux)
 }
 
@@ -247,4 +253,58 @@ func EnsureRepoIcon(dataDir string, png []byte) error {
 		return err
 	}
 	return os.WriteFile(p, png, 0o644)
+}
+
+// pushRequest is the body of POST /push/register and /push/unregister.
+type pushRequest struct {
+	Endpoint string `json:"endpoint"`
+}
+
+func (s *Server) readPush(w http.ResponseWriter, r *http.Request) (string, bool) {
+	if !s.Push.Enabled() {
+		http.NotFound(w, r)
+		return "", false
+	}
+	var req pushRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+	if err := dec.Decode(&req); err != nil {
+		http.Error(w, "bad request body", http.StatusBadRequest)
+		return "", false
+	}
+	if err := s.Push.Validate(req.Endpoint); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return "", false
+	}
+	return req.Endpoint, true
+}
+
+// pushRegister stores a UnifiedPush endpoint (idempotent; refreshes its last-seen time).
+func (s *Server) pushRegister(w http.ResponseWriter, r *http.Request) {
+	ep, ok := s.readPush(w, r)
+	if !ok {
+		return
+	}
+	switch err := s.Store.AddPushEndpoint(ep, push.MaxEndpoints); {
+	case errors.Is(err, store.ErrPushFull):
+		s.Log.Warn("push: endpoint table full", "max", push.MaxEndpoints)
+		http.Error(w, "too many endpoints", http.StatusServiceUnavailable)
+	case err != nil:
+		s.Log.Error("push: register", "err", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (s *Server) pushUnregister(w http.ResponseWriter, r *http.Request) {
+	ep, ok := s.readPush(w, r)
+	if !ok {
+		return
+	}
+	if _, err := s.Store.RemovePushEndpoint(ep); err != nil {
+		s.Log.Error("push: unregister", "err", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

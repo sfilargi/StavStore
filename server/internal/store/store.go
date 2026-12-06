@@ -58,6 +58,13 @@ CREATE TABLE IF NOT EXISTS seen_assets (
   at INTEGER NOT NULL,
   PRIMARY KEY (app_id, key)
 );
+CREATE TABLE IF NOT EXISTS push_endpoints (
+  url TEXT PRIMARY KEY,
+  created INTEGER NOT NULL,
+  seen INTEGER NOT NULL,
+  last_ok INTEGER NOT NULL DEFAULT 0,
+  failures INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS repo_pins (
   repo TEXT PRIMARY KEY,
   fingerprint TEXT NOT NULL
