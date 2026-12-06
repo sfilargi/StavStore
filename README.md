@@ -44,6 +44,7 @@ Then build and install the app. The steps are in [docs/OPERATIONS.md](docs/OPERA
 - [Decisions](docs/DECISIONS.md)
 - [Secrets](docs/SECRETS.md): where every secret lives
 - [Sibling projects](docs/SIBLINGS.md): stavmail and network, where they stand
+- [Molly](docs/MOLLY.md): how Molly (Signal fork) gets pushes over UnifiedPush/ntfy
 
 ## License
 

@@ -89,6 +89,19 @@ apps:
     name: LocalSend
     categories: [Connectivity]
 
+  # Molly (hardened Signal fork with UnifiedPush via MollySocket; docs/MOLLY.md), from the developer's GitHub
+  # releases (one APK per release, all ABIs; prereleases skipped). Signer checked 2026-12-06 with `stavstore inspect`
+  # on v8.37.3-2: matches the certificate SHA-256 published in the Molly README.
+  - id: im.molly.app
+    source: github
+    url: https://github.com/mollyim/mollyim-android
+    apkFilter: '^Molly-v[0-9.]+-[0-9]+\.apk$'
+    signer: 6aa80fdf4a8cc13737cfb434fc0cde486f09cf8fcda21a67bea5ee1ca2700886
+    name: Molly
+    summary: Hardened Signal fork; UnifiedPush notifications via MollySocket
+    website: https://molly.im
+    categories: [Communication]
+
   # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
   # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart
   # (com.stavmail.mail is a prefix of com.stavmail.mail.play). Same signing key (stavmail-release.keystore).
