@@ -56,6 +56,26 @@ apps:
     name: WireGuard
     categories: [Internet]
 
+  # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
+  # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart
+  # (com.stavmail.mail is a prefix of com.stavmail.mail.play). Same signing key (stavmail-release.keystore).
+  - id: com.stavmail.mail
+    source: local
+    apkFilter: '^com\.stavmail\.mail-.*\.apk$'
+    signer: 243f53fcdcc91addd0585b53c6fea9a295b4986806971da5e00efdd6dab7b996
+    name: StavMail
+    summary: StavMail without Google services (UnifiedPush or direct connection)
+    website: https://stavmail.com
+    categories: [Communication]
+  - id: com.stavmail.mail.play
+    source: local
+    apkFilter: '^com\.stavmail\.mail\.play-.*\.apk$'
+    signer: 243f53fcdcc91addd0585b53c6fea9a295b4986806971da5e00efdd6dab7b996
+    name: StavMail (Google push)
+    summary: StavMail with Firebase Cloud Messaging alerts, for phones with Google Play services
+    website: https://stavmail.com
+    categories: [Communication]
+
   # Add your apps below. Examples (uncomment / adapt):
   # - id: app.organicmaps
   #   source: github

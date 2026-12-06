@@ -82,6 +82,11 @@ apps:
 | WhatsApp (`com.whatsapp`) | direct `https://www.whatsapp.com/android/current/WhatsApp.apk` | Official APK; WhatsApp has no GitHub releases | `fb920d38…f4a6c2` (v3.1; v3.0 `3987d043…ce5d44`) |
 | WireGuard (`com.wireguard.android`) | html `https://download.wireguard.com/android-client/` | Official APKs; the GitHub repo publishes none | `84a13fa2…3d4127` |
 
+| StavMail (`com.stavmail.mail`, foss) | local, files `com.stavmail.mail-*.apk` pushed by stavmail's `docker/android/publish-stavstore` | Own app; no Google code | `243f53fc…b7b996` |
+| StavMail Google push (`com.stavmail.mail.play`) | local, files `com.stavmail.mail.play-*.apk` (same script) | Own app's `play` flavor (FCM); own package id since 2026-12-05 | `243f53fc…b7b996` |
+
+`local` entries whose ids share a prefix need an `apkFilter`, otherwise `com.stavmail.mail` would also pick up `com.stavmail.mail.play-*.apk` (and the package check would quarantine it).
+
 WhatsApp's APK has no PNG launcher icon, so it shows without an icon unless `icon:` is set.
 
 ## Importing from Obtainium
