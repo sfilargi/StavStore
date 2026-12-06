@@ -78,6 +78,17 @@ apps:
     name: ntfy
     categories: [Communication]
 
+  # LocalSend, from the developer's GitHub releases: the per-ABI arm64 APK (no Google code). The release's
+  # *-google-play.apk is a different build with another signing key. Signer pinned from v1.19.0 (2026-12-05);
+  # v1.17.0's arm64 APK has the same key.
+  - id: org.localsend.localsend_app
+    source: github
+    url: https://github.com/localsend/localsend
+    apkFilter: '^LocalSend-.*-android-arm64v8\.apk$'
+    signer: 3220c353a73cfbd0c2f3052471c445324cf452bcba26de1c473a52fe5c44e1d6
+    name: LocalSend
+    categories: [Connectivity]
+
   # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
   # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart
   # (com.stavmail.mail is a prefix of com.stavmail.mail.play). Same signing key (stavmail-release.keystore).
