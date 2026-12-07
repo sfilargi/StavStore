@@ -28,16 +28,6 @@ apps:
     name: Brave
     categories: [Internet]
 
-  # Signal: GitHub "github-prod" universal build (the play-free build with its own update/notification path).
-  # Rotated key (v3.1, Android 13+); the pre-rotation certificate is 29f34e5f…ba26, as published by Signal.
-  - id: org.thoughtcrime.securesms
-    source: github
-    url: https://github.com/signalapp/Signal-Android
-    apkFilter: '^Signal-Android-github-prod-universal-release-.*\.apk$'
-    signer: 4be4f6cd5be844083e900279dc822af65a547fecc26aba7ff1f5203a45518cd8
-    name: Signal
-    categories: [Communication]
-
   # WhatsApp: official direct APK from whatsapp.com (not on GitHub). Rotated key (v3.1, Android 13+);
   # pre-rotation certificate 3987d043…5d44.
   - id: com.whatsapp
@@ -101,6 +91,36 @@ apps:
     summary: Hardened Signal fork; UnifiedPush notifications via MollySocket
     website: https://molly.im
     categories: [Communication]
+
+  # Breezy Weather, recommended "standard" flavor (fully open source; the "freenet" flavor drops non-free network
+  # sources), arm64 APK from the developer's GitHub releases. Signer matches the SHA-256 in the Breezy README
+  # (checked 2026-12-06 on v6.2.2; the freenet APK has the same package id and key).
+  - id: org.breezyweather
+    source: github
+    url: https://github.com/breezy-weather/breezy-weather
+    apkFilter: '^breezy-weather-arm64-v8a-v[0-9.]+_standard\.apk$'
+    signer: 29d435f70aa9aec3c1faff7f7ffa6e15785088d87f06ecfcab9c3cc62dc269d8
+    name: Breezy Weather
+    categories: [Weather]
+
+  # Fossify Calendar, "foss" APK from the developer's GitHub releases. Signer pinned from 1.12.2 (2026-12-06);
+  # 1.11.0 has the same key. Fossify publishes no certificate hash.
+  - id: org.fossify.calendar
+    source: github
+    url: https://github.com/FossifyOrg/Calendar
+    apkFilter: '^calendar-[0-9]+-foss-release\.apk$'
+    signer: affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292
+    name: Fossify Calendar
+    categories: [Time]
+
+  # F-Droid client from f-droid.org (verified index; stable channel). Signer = f-droid.org's key, checked 2026-12-06
+  # with `stavstore inspect` on https://f-droid.org/F-Droid.apk (2.0.3).
+  - id: org.fdroid.fdroid
+    source: fdroid
+    url: https://f-droid.org/packages/org.fdroid.fdroid/
+    signer: 43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab
+    name: F-Droid
+    categories: [System]
 
   # StavMail (own app, sfilargi/stavmail): two flavors, pushed into data/local by the stavmail repo's
   # docker/android/publish-stavstore. File names carry the package id; the filters keep the two apart

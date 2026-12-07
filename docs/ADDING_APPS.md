@@ -73,12 +73,11 @@ apps:
   Prefer this over `apksigner --print-certs`: for key-rotating APKs `apksigner` lists both the old (v3.0) and the rotated (v3.1) certificate; the pin must be the one `inspect` prints.
 - **Check it against the publisher** when they publish one (e.g. Signal lists its pre-rotation certificate `29:F3:4E:5F:…:BA:26` on signal.org/android/apk; the rotated v3.1 key is signed by it in the APK's lineage).
 
-## Catalog apps (2026-12-05)
+## Catalog apps (2026-12-06)
 
 | App | Source | Why this source | Signer (Android 16) |
 |---|---|---|---|
 | Brave (`com.brave.browser`) | GitHub `brave/brave-browser`, `releaseFilter '^Release v'`, `BraveMonoarm64.apk` | Official; stable channel only; no Play services needed | `9c2db705…bf18ac` (DN "Chris Lacy / Digital Ashes", Brave's key since Link Bubble) |
-| Signal (`org.thoughtcrime.securesms`) | GitHub `signalapp/Signal-Android`, `github-prod-universal` asset | Official play-free build (no FCM dependency) | `4be4f6cd…518cd8` (v3.1; v3.0 `29f34e5f…76ba26`) |
 | WhatsApp (`com.whatsapp`) | direct `https://www.whatsapp.com/android/current/WhatsApp.apk` | Official APK; WhatsApp has no GitHub releases | `fb920d38…f4a6c2` (v3.1; v3.0 `3987d043…ce5d44`) |
 | WireGuard (`com.wireguard.android`) | html `https://download.wireguard.com/android-client/` | Official APKs; the GitHub repo publishes none | `84a13fa2…3d4127` |
 
@@ -86,9 +85,14 @@ apps:
 | ntfy (`io.heckel.ntfy`) | github binwiederhier/ntfy-android, asset `ntfy-*-fdroid-release.apk` (prereleases skipped) | F-Droid flavor: no Firebase; UnifiedPush distributor | `6e145d7a…67489d` (same key on the release's play APK) |
 | LocalSend (`org.localsend.localsend_app`) | github localsend/localsend, asset `LocalSend-*-android-arm64v8.apk` | Not the `*-google-play.apk` (other build, other key) | `3220c353…44e1d6` (same on v1.17.0 and v1.19.0) |
 | Molly (`im.molly.app`) | github mollyim/mollyim-android, asset `Molly-v*-N.apk` (prereleases skipped) | Developer's releases; UnifiedPush via MollySocket ([MOLLY.md](MOLLY.md)) | `6aa80fdf…700886` (matches the Molly README) |
+| Breezy Weather (`org.breezyweather`) | github breezy-weather/breezy-weather, asset `breezy-weather-arm64-v8a-v*_standard.apk` | Developer's recommended `standard` flavor; per-ABI arm64 | `29d435f7…dc269d8` (matches the Breezy README) |
+| Fossify Calendar (`org.fossify.calendar`) | github FossifyOrg/Calendar, asset `calendar-N-foss-release.apk` | Developer's releases; `foss` build | `affdb124…6ff292` (same on 1.11.0 and 1.12.2; not published by Fossify) |
+| F-Droid (`org.fdroid.fdroid`) | fdroid `https://f-droid.org/packages/org.fdroid.fdroid/` | Official, verified index | `43238d51…a9c9ccab` (f-droid.org key) |
 | StavMail (`com.stavmail.mail`, foss) | local, files `com.stavmail.mail-*.apk` pushed by stavmail's `docker/android/publish-stavstore` | Own app; no Google code | `243f53fc…b7b996` |
 | StavMail Google push (`com.stavmail.mail.play`) | local, files `com.stavmail.mail.play-*.apk` (same script) | Own app's `play` flavor (FCM); own package id since 2026-12-05 | `243f53fc…b7b996` |
 | stavfido2 (`org.stavkey.fido2`) | local, files `org.stavkey.fido2-*.apk` pushed by `publish-stavstore` in github.com/sfilargi/stavfido2 | Own app (NFC FIDO2 Credential Manager provider); no Google code | `cdcd125e…93f723` (`stavfido2-release.keystore`, created 2026-12-05) |
+
+Removed: Signal (`org.thoughtcrime.securesms`), 2026-12-06 (owner request). Removing an entry drops the app from the index on the next publish; its APKs stay in `data/repo/`.
 
 `local` entries whose ids share a prefix need an `apkFilter`, otherwise `com.stavmail.mail` would also pick up `com.stavmail.mail.play-*.apk` (and the package check would quarantine it).
 
