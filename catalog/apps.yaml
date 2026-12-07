@@ -58,7 +58,7 @@ apps:
     name: Bitwarden
     categories: [Security]
 
-  # Proton Pass: Proton's official direct APK (the GitHub repo publishes no APKs; f-droid.org's build is
+  # Proton Pass: Proton's official direct APK, the nogms build (no Play services / Firebase; Sentry SDK included). The GitHub repo publishes no APKs; f-droid.org's build is
   # proton.android.pass.fdroid, built and signed by F-Droid, so it is a different app). Signer checked 2026-12-07
   # with `stavstore inspect` on 1.43.0 (14300433): matches proton.android.pass in https://proton.me/.well-known/assetlinks.json.
   - id: proton.android.pass
