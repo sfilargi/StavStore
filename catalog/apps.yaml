@@ -58,6 +58,17 @@ apps:
     name: Bitwarden
     categories: [Security]
 
+  # Proton Pass: Proton's official direct APK (the GitHub repo publishes no APKs; f-droid.org's build is
+  # proton.android.pass.fdroid, built and signed by F-Droid, so it is a different app). Signer checked 2026-12-07
+  # with `stavstore inspect` on 1.43.0 (14300433): matches proton.android.pass in https://proton.me/.well-known/assetlinks.json.
+  - id: proton.android.pass
+    source: direct
+    url: https://proton.me/download/PassAndroid/ProtonPass-Android.apk
+    signer: dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853
+    name: Proton Pass
+    website: https://proton.me/pass
+    categories: [Security]
+
   # ntfy (UnifiedPush distributor), F-Droid flavor (no Firebase), from the developer's GitHub releases. Signer
   # pinned from v1.25.2 (2026-12-05); the play-release APK of the same release has the same key.
   - id: io.heckel.ntfy

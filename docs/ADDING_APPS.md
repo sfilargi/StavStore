@@ -73,7 +73,7 @@ apps:
   Prefer this over `apksigner --print-certs`: for key-rotating APKs `apksigner` lists both the old (v3.0) and the rotated (v3.1) certificate; the pin must be the one `inspect` prints.
 - **Check it against the publisher** when they publish one (e.g. Signal lists its pre-rotation certificate `29:F3:4E:5F:…:BA:26` on signal.org/android/apk; the rotated v3.1 key is signed by it in the APK's lineage).
 
-## Catalog apps (2026-12-06)
+## Catalog apps (2026-12-07)
 
 | App | Source | Why this source | Signer (Android 16) |
 |---|---|---|---|
@@ -82,6 +82,7 @@ apps:
 | WireGuard (`com.wireguard.android`) | html `https://download.wireguard.com/android-client/` | Official APKs; the GitHub repo publishes none | `84a13fa2…3d4127` |
 
 | Bitwarden (`com.x8bit.bitwarden`) | github bitwarden/android, tags `*-bwpm` (not the Authenticator's `*-bwa`), asset `com.x8bit.bitwarden-fdroid.apk` | F-Droid build: no Play services / Firebase (the other asset, `com.x8bit.bitwarden.apk`, has them) | `de6ec914…171c90` (same as Bitwarden's F-Droid repo) |
+| Proton Pass (`proton.android.pass`) | direct `https://proton.me/download/PassAndroid/ProtonPass-Android.apk` | Official APK (all ABIs); GitHub releases have no APKs; f-droid.org's `proton.android.pass.fdroid` is F-Droid-built and F-Droid-signed (separate app) | `dcc9439e…d5b853` (matches proton.me `assetlinks.json`; added 2026-12-07) |
 | ntfy (`io.heckel.ntfy`) | github binwiederhier/ntfy-android, asset `ntfy-*-fdroid-release.apk` (prereleases skipped) | F-Droid flavor: no Firebase; UnifiedPush distributor | `6e145d7a…67489d` (same key on the release's play APK) |
 | LocalSend (`org.localsend.localsend_app`) | github localsend/localsend, asset `LocalSend-*-android-arm64v8.apk` | Not the `*-google-play.apk` (other build, other key) | `3220c353…44e1d6` (same on v1.17.0 and v1.19.0) |
 | Molly (`im.molly.app`) | github mollyim/mollyim-android, asset `Molly-v*-N.apk` (prereleases skipped) | Developer's releases; UnifiedPush via MollySocket ([MOLLY.md](MOLLY.md)) | `6aa80fdf…700886` (matches the Molly README) |
