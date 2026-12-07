@@ -69,6 +69,19 @@ apps:
     website: https://proton.me/pass
     categories: [Security]
 
+  # Proton Mail, from Proton's GitHub releases (ProtonMail/android-mail; one APK per release, all ABIs). No f-droid.org
+  # build and no direct APK on proton.me. This is the only published build: it bundles Google Play services / Firebase
+  # (FCM push) and Sentry, so on a phone without Play services push notifications don't arrive. Signer checked
+  # 2026-12-07 with `stavstore inspect` on 7.12.4 (19338): matches ch.protonmail.android in https://proton.me/.well-known/assetlinks.json.
+  - id: ch.protonmail.android
+    source: github
+    url: https://github.com/ProtonMail/android-mail
+    apkFilter: '^ProtonMail-[0-9.]+_[0-9]+\.apk$'
+    signer: dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853
+    name: Proton Mail
+    website: https://proton.me/mail
+    categories: [Communication]
+
   # ntfy (UnifiedPush distributor), F-Droid flavor (no Firebase), from the developer's GitHub releases. Signer
   # pinned from v1.25.2 (2026-12-05); the play-release APK of the same release has the same key.
   - id: io.heckel.ntfy
