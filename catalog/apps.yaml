@@ -137,6 +137,19 @@ apps:
     name: Fossify Calendar
     categories: [Time]
 
+  # Home Assistant Companion, "minimal" flavor (no Google Play services / Firebase / Sentry; notifications over the
+  # app's own WebSocket connection), from the developer's GitHub releases (betas are marked prerelease and skipped).
+  # Separate package from the Play "full" build (io.homeassistant.companion.android, same key). Signer checked 2026-12-07
+  # with `stavstore inspect` on 2026.11.1: matches the minimal package in https://my.home-assistant.io/.well-known/assetlinks.json.
+  - id: io.homeassistant.companion.android.minimal
+    source: github
+    url: https://github.com/home-assistant/android
+    apkFilter: '^app-minimal-release\.apk$'
+    signer: 11194ba809b42ddf0e1a7dec6842a59c7ff1119c5482e95febffd5c6014daa5a
+    name: Home Assistant
+    website: https://www.home-assistant.io
+    categories: [Connectivity]
+
   # F-Droid client from f-droid.org (verified index; stable channel). Signer = f-droid.org's key, checked 2026-12-06
   # with `stavstore inspect` on https://f-droid.org/F-Droid.apk (2.0.3).
   - id: org.fdroid.fdroid
