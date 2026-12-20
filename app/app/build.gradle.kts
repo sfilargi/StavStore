@@ -21,7 +21,7 @@ fun stavProp(key: String): String = stavProps.getProperty(key, "").trim()
 fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 // StavStore revision on top of the upstream Droid-ify version. Bump for every StavStore release.
-val stavRevision = 2
+val stavRevision = 3
 
 android {
     namespace = "com.looker.droidify"
