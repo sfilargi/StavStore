@@ -193,7 +193,7 @@ type Env struct {
 	DefaultABI   string
 	UserAgent    string
 	// PushHosts are the hosts whose https URLs the app may register as UnifiedPush endpoints
-	// (PUSH_HOSTS, comma-separated, default ntfy.stav.cc; "off" disables push).
+	// (PUSH_HOSTS, comma-separated, default ntfy.lan.stavros.fi; "off" disables push).
 	PushHosts []string
 }
 
@@ -233,7 +233,7 @@ func LoadEnv() (*Env, error) {
 		}
 		e.HostTokens[strings.ToLower(host)] = tok
 	}
-	if ph := strings.TrimSpace(getenv("PUSH_HOSTS", "ntfy.stav.cc")); ph != "off" {
+	if ph := strings.TrimSpace(getenv("PUSH_HOSTS", "ntfy.lan.stavros.fi")); ph != "off" {
 		for _, h := range strings.Split(ph, ",") {
 			if h = strings.ToLower(strings.TrimSpace(h)); h != "" {
 				e.PushHosts = append(e.PushHosts, h)

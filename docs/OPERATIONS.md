@@ -12,7 +12,7 @@ The production instance on apps1 is already set up: see [DEPLOYMENT.md](DEPLOYME
    ```sh
    cp .env.example .env
    ```
-   Set `PUBLIC_URL` to the address the phone reaches, e.g. `https://apk.stavros.fi` (production, [DEPLOYMENT.md](DEPLOYMENT.md)) or `http://192.168.1.10:8080` on a LAN. Also set `GITHUB_TOKEN`; see [SECRETS.md](SECRETS.md). Leave `REPO_USER`/`REPO_PASS` empty (no auth, see [DECISIONS.md](DECISIONS.md)).
+   Set `PUBLIC_URL` to the address the phone reaches, e.g. `https://apk.lan.stavros.fi` (production, [DEPLOYMENT.md](DEPLOYMENT.md)) or `http://192.168.1.10:8080` on a LAN. Also set `GITHUB_TOKEN`; see [SECRETS.md](SECRETS.md). Leave `REPO_USER`/`REPO_PASS` empty (no auth, see [DECISIONS.md](DECISIONS.md)).
 2. **Add apps** to `catalog/apps.yaml` ([ADDING_APPS.md](ADDING_APPS.md)), then check it:
    ```sh
    ./dev validate
@@ -48,12 +48,12 @@ The production instance on apps1 is already set up: see [DEPLOYMENT.md](DEPLOYME
 
    Either way the APK is copied into the catalog's `/data/local/` and a poll is triggered. `app.stavstore` (`source: local`) then appears in the repo, and `/download/stavstore.apk` serves it.
 7. **Install on the phone (GrapheneOS):**
-   1. In the browser, open `PUBLIC_URL` (production: `https://apk.stavros.fi`) and tap **Download StavStore** (`PUBLIC_URL/stavstore.apk`).
+   1. In the browser, open `PUBLIC_URL` (production: `https://apk.lan.stavros.fi`, LAN/VPN only) and tap **Download StavStore** (`PUBLIC_URL/stavstore.apk`).
    2. Allow the browser to install unknown apps when Android asks, and install the APK.
    3. Open StavStore. The StavStore repo is pre-configured with its fingerprint. Pull down to sync.
    4. Under Settings → Installer, keep **Session installer**.
    5. Allow StavStore to install unknown apps (Android asks on its first install). Silent updates need this; the e2e test grants it with `appops set … REQUEST_INSTALL_PACKAGES allow`.
-   6. **Push (instant updates):** install **ntfy** from StavStore. In ntfy: Settings › Default server = `https://ntfy.stav.cc`; Settings › Manage users › add the ntfy.stav.cc user (the server requires login to subscribe, `require_login` checked 2026-12-05). Then open StavStore once: it registers with ntfy (UnifiedPush) and sends the endpoint to the catalog server. From then on a published update reaches the phone within seconds instead of at the next 12-hourly sync. Check: `ssh apps1.lan docker exec stavstore /stavstore push list`. If several UnifiedPush distributors are installed and none is the default, StavStore shows Android's chooser once. Without a distributor nothing changes (periodic sync only). Push-triggered syncs follow StavStore's auto-sync setting (network / charging; "never" ignores pushes).
+   6. **Push (instant updates):** install **ntfy** from StavStore. In ntfy: Settings › Default server = `https://ntfy.lan.stavros.fi`; Settings › Manage users › add the ntfy.lan.stavros.fi user (the server requires login to subscribe, `require_login` checked 2026-12-05). Then open StavStore once: it registers with ntfy (UnifiedPush) and sends the endpoint to the catalog server. From then on a published update reaches the phone within seconds instead of at the next 12-hourly sync. Check: `ssh apps1.lan docker exec stavstore /stavstore push list`. If several UnifiedPush distributors are installed and none is the default, StavStore shows Android's chooser once. Without a distributor nothing changes (periodic sync only). Push-triggered syncs follow StavStore's auto-sync setting (network / charging; "never" ignores pushes).
 8. **Move apps over from Obtainium.**
    - Apps with the same signer show up as installed or updatable.
    - The first update of an app that Obtainium installed asks for confirmation once, because Obtainium is still its installer of record. After that, StavStore owns updates and they are silent.

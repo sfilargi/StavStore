@@ -13,7 +13,7 @@
  │ web:   / (download page), /stavstore.apk, /fdroid/repo/*,   │
  │        /status (auth optional, off in production)           │
  └─────────────────────────────────────────────────────────────┘
-        │  HTTPS via gateway Caddy: apk.stavros.fi (production, docs/DEPLOYMENT.md)
+        │  HTTPS via apps1 Caddy: apk.lan.stavros.fi (production, LAN/VPN only)
         ▼
  StavStore app (Droid-ify fork) ─ syncs index-v1.jar (verifies fingerprint),
  downloads APKs, checks hash + signer + permissions, installs via PackageInstaller session
@@ -37,8 +37,8 @@
 
 The app gets new versions within seconds of a publish instead of at its next periodic sync (12 h):
 
-1. **Register (app):** at start, StavStore registers with the phone's UnifiedPush distributor (the ntfy app, server `https://ntfy.stav.cc`). The distributor answers with an endpoint URL, which `StavPushJob` posts to `POST /push/register` (`{"endpoint": "…"}`). Re-registered at most daily; a changed endpoint replaces the old one (`/push/unregister`).
-2. **Store (server):** the endpoint must be on an allowed origin (`PUSH_HOSTS`, default `ntfy.stav.cc` = `https://ntfy.stav.cc` only; `off` disables push). At most 100 endpoints (`push.MaxEndpoints`); further new ones get 503. Table `push_endpoints` in `state.db`.
+1. **Register (app):** at start, StavStore registers with the phone's UnifiedPush distributor (the ntfy app, server `https://ntfy.lan.stavros.fi`). The distributor answers with an endpoint URL, which `StavPushJob` posts to `POST /push/register` (`{"endpoint": "…"}`). Re-registered at most daily; a changed endpoint replaces the old one (`/push/unregister`).
+2. **Store (server):** the endpoint must be on an allowed origin (`PUSH_HOSTS`, default `ntfy.lan.stavros.fi` = `https://ntfy.lan.stavros.fi` only; `off` disables push). At most 100 endpoints (`push.MaxEndpoints`); further new ones get 503. Table `push_endpoints` in `state.db`.
 3. **Push (server):** after a poll cycle that changed the index (`Poller.OnIndexChanged`), the server POSTs the body `sync` (`TTL: 86400`) to every endpoint. No redirects are followed. 404/410 remove the endpoint; so do 10 consecutive failures.
 4. **Sync (app):** any message schedules a one-off job (`Constants.JOB_ID_PUSH_SYNC`) running `SyncService.Job`, the periodic job's service: sync, then auto-update. The job uses the auto-sync setting's network/charging conditions; expedited when possible.
 

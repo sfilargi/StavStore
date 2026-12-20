@@ -106,3 +106,9 @@
 - The push carries no data, so it needs no encryption and can't inject anything: the sync still checks the signed, pinned index.
 - Registration stays unauthenticated (no auth anywhere, see "LAN/VPN only, no auth"). The server only POSTs to allowed origins (`PUSH_HOSTS`, default `ntfy.stav.cc`), follows no redirects, and keeps at most 100 endpoints, so the endpoint can't be used to make it call arbitrary URLs. Someone could fill the 100 slots with junk ntfy topics, which would block new phones from registering (existing ones keep working); `stavstore push clear` resets it.
 - "Default ntfy.stav.cc" lives in two places: the server's `PUSH_HOSTS` default and the ntfy app's Default server setting on the phone (the distributor, not StavStore, picks the push server; an upstream APK can't be preset).
+
+## 2026-12-20: Back to LAN/VPN only, at apk.lan.stavros.fi
+
+**Decision (owner):** no home service on the internet except key signing and the VPN enrollment page ("move all services to vpn"; "it can resolve internally in the .lan"; apk/OTA moves too). The catalog is now `https://apk.lan.stavros.fi`, served by apps1's own Caddy (network repo `phase21/lan-only`). This supersedes "Production on apps1, public at apk.stavros.fi"; "no auth" stays. Push default: `ntfy.lan.stavros.fi`.
+
+**Implication:** phones need the home LAN or the autowg VPN to sync. Apps built with the old `STAV_REPO_URL` (`https://apk.stavros.fi/fdroid/repo`) can't reach the repo; a new build with `https://apk.lan.stavros.fi/fdroid/repo` must be installed by hand once. UnifiedPush endpoints on `ntfy.stav.cc` stop working; phones re-register through ntfy at `https://ntfy.lan.stavros.fi`.

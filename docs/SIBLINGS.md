@@ -33,7 +33,7 @@ change record in §17).
   - `apps1` — apps, Samba, OpenBao (`https://bao.lan.stavros.fi:8200`), ntfy, keysd, **StavStore** (`:8060`).
   - `media1` — media stack.
   - `rpi1` — Uptime Kuma, Beszel, status wall, only mail sender (Postfix → SES).
-  - `gateway` — Caddy (public sites incl. `apk.stav.cc`/`apk.stavros.fi`, `ntfy.stav.cc`), autowg, acme-dns-proxy.
+  - `gateway` — Caddy (public only keys + autowg since 2026-12-20; `apk`/`ntfy` are now `*.lan.stavros.fi` on apps1's Caddy), autowg, acme-dns-proxy.
   - `gpu1` — Matrix (+ existing Ollama/Open WebUI).
   - `dev1` — off-limits except the devsite (`https://dev1.lan.stavros.fi:8443`).
 - Rules: ask before every change on an existing host; record each change as a §17 row with validation and rollback;

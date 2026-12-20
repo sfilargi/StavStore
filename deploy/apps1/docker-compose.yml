@@ -1,7 +1,8 @@
 # StavStore catalog server on apps1 — /tank/apps/apps1/stavstore/docker-compose.yml
 # (+ .no-auto-update: local image, nothing to pull). Source: StavStore repo deploy/apps1/.
 # Host network: listens on 192.168.1.15:8060 (plain HTTP); apps1-stavstore-fw.nft limits it to 192.168.0.0/21.
-# Public: https://apk.stavros.fi and https://apk.stav.cc via the gateway Caddy (TLS there).
+# LAN/VPN only since 2026-12-20: https://apk.lan.stavros.fi via apps1's own Caddy (network repo
+# phase14/service-proxy/apps1/Caddyfile, phase21/lan-only). Was public apk.stavros.fi / apk.stav.cc via the gateway.
 services:
   stavstore:
     image: localhost/stavstore:current
@@ -19,8 +20,8 @@ services:
       DATA_DIR: /data
       CATALOG_FILE: /catalog/apps.yaml
       LISTEN: 192.168.1.15:8060
-      PUBLIC_URL: https://apk.stavros.fi
-      PUSH_HOSTS: ntfy.stav.cc   # UnifiedPush endpoints phones may register (docs/DEPLOYMENT.md)
+      PUBLIC_URL: https://apk.lan.stavros.fi
+      PUSH_HOSTS: ntfy.lan.stavros.fi   # UnifiedPush endpoints phones may register (docs/DEPLOYMENT.md)
     volumes:
       - ./data:/data
       - ./catalog:/catalog:ro
