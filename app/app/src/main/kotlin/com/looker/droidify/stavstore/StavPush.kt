@@ -35,7 +35,7 @@ object StavPush {
     private const val MESSAGE_FOR_DISTRIBUTOR = "StavStore app updates"
     private const val REFRESH_MS = 24L * 60 * 60 * 1000
 
-    /** Catalog server base URL ("https://apk.stavros.fi") from the built-in repo URL, or null. */
+    /** Catalog server base URL ("https://apk.lan.stavros.fi") from the built-in repo URL, or null. */
     fun serverBase(repoUrl: String = BuildConfig.STAV_REPO_URL): String? {
         val u = repoUrl.trim().trimEnd('/')
         if (u.isEmpty()) return null

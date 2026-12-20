@@ -117,7 +117,7 @@ Both run the same Docker images as local development. `.github/actions/android-i
 
 Repo settings it needs (Settings → Secrets and variables → Actions):
 - Secrets `STAV_KEYSTORE_B64` (base64 of `secrets/stavstore-release.jks`) and `STAV_KEYSTORE_PASSWORD` (from `secrets/keystore.env`). Set 2026-12-05.
-- Variables `STAV_REPO_URL` and `STAV_REPO_FINGERPRINT`. Required for tag releases; manual runs without them build an APK with no repo preconfigured. Not set yet (no server deployed).
+- Variables `STAV_REPO_URL` and `STAV_REPO_FINGERPRINT`. Required for tag releases; manual runs without them build an APK with no repo preconfigured. Set: `STAV_REPO_URL` = `https://apk.lan.stavros.fi/fdroid/repo` (since 2026-12-20, app `0.7.8-stav.3`; before: `https://apk.stavros.fi/fdroid/repo`), `STAV_REPO_FINGERPRINT` = the repo fingerprint in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 Set them with:
 ```sh
