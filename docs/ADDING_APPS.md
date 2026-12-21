@@ -92,6 +92,7 @@ apps:
 | Home Assistant (`io.homeassistant.companion.android.minimal`) | github home-assistant/android, asset `app-minimal-release.apk` (prereleases = betas, skipped) | `minimal` flavor: no Play services / Firebase / Sentry. Separate package from the Play `full` build (`io.homeassistant.companion.android`, same key), so the two can't update each other | `11194ba8…4daa5a` (matches `assetlinks.json` on my.home-assistant.io; added 2026-12-07) |
 | F-Droid (`org.fdroid.fdroid`) | fdroid `https://f-droid.org/packages/org.fdroid.fdroid/` | Official, verified index | `43238d51…a9c9ccab` (f-droid.org key) |
 | StavMail (`com.stavmail.mail`, foss) | local, files `com.stavmail.mail-*.apk` pushed by stavmail's `docker/android/publish-stavstore` | Own app; no Google code | `243f53fc…b7b996` |
+| StavMail v5 (Google push) (`com.stavmail.mail.play`) | local, files `com.stavmail.mail.play-*.apk` (same script) | Own app's `play` flavor: VibeOS v5 look everywhere, FCM; dropped 2026-12-06, back 2026-12-20 | `243f53fc…b7b996` |
 | stavfido2 (`org.stavkey.fido2`) | local, files `org.stavkey.fido2-*.apk` pushed by `publish-stavstore` in github.com/sfilargi/stavfido2 | Own app (NFC FIDO2 Credential Manager provider); no Google code | `cdcd125e…93f723` (`stavfido2-release.keystore`, created 2026-12-05) |
 
 Removed: Signal (`org.thoughtcrime.securesms`), 2026-12-06 (owner request). Removing an entry drops the app from the index on the next publish; its APKs stay in `data/repo/`.
