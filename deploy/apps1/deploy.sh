@@ -10,7 +10,7 @@ H="${APPS1:-apps1.lan}"
 D=/tank/apps/apps1/stavstore
 scp -q catalog/apps.yaml "$H:$D/catalog/apps.yaml.new"
 if [[ "${1:-}" == catalog ]]; then
-  ssh "$H" "mv $D/catalog/apps.yaml.new $D/catalog/apps.yaml && docker kill -s HUP stavstore >/dev/null && echo reloaded"
+  ssh "$H" "mv $D/catalog/apps.yaml.new $D/catalog/apps.yaml && sudo kill -HUP \"\$(docker inspect -f '{{.State.Pid}}' stavstore)\" && echo reloaded"
   exit 0
 fi
 ./dev build-server

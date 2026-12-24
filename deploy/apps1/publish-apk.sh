@@ -9,4 +9,4 @@ H="${APPS1:-apps1.lan}"
 D=/tank/apps/apps1/stavstore
 name="app.stavstore-$(basename "$apk")"
 scp -q "$apk" "$H:$D/data/local/.$name.part"
-ssh "$H" "mkdir -p $D/data/local && mv $D/data/local/.$name.part $D/data/local/$name && docker kill -s USR1 stavstore >/dev/null && echo 'published $name; poll triggered'"
+ssh "$H" "mkdir -p $D/data/local && mv $D/data/local/.$name.part $D/data/local/$name && sudo kill -USR1 \"\$(docker inspect -f '{{.State.Pid}}' stavstore)\" && echo 'published $name; poll triggered'"

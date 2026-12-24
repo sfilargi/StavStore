@@ -26,10 +26,14 @@ records (change log, network map) are in the `sfilargi/network` repo (`Migration
 | Deploy server code + catalog | `deploy/apps1/deploy.sh` (builds with `./dev build-server`, ships via `docker save \| ssh apps1 docker load`, recreates the container) |
 | Catalog change only | `deploy/apps1/deploy.sh catalog` (copies `catalog/apps.yaml`, SIGHUP = reload + poll) |
 | Publish a StavStore APK | `gh release download <tag> -R sfilargi/StavStore -p '*.apk' -D out/` then `deploy/apps1/publish-apk.sh out/StavStore-<ver>.apk` |
-| Poll now | `ssh apps1.lan docker kill -s USR1 stavstore` |
+| Poll now | `ssh apps1.lan 'sudo kill -USR1 "$(docker inspect -f {{.State.Pid}} stavstore)"'` |
 | Fingerprint | `ssh apps1.lan docker exec stavstore /stavstore fingerprint` |
 | Push endpoints | `ssh apps1.lan docker exec stavstore /stavstore push list` (or `send`, `remove <url>`, `clear`) |
 | Roll back the image | `ssh apps1.lan 'cd /tank/apps/apps1/stavstore && docker tag localhost/stavstore:previous localhost/stavstore:current && docker compose up -d --force-recreate'` |
+
+Signal the server process from the host, never with `docker kill -s …`: Docker records any `docker kill`, even HUP or
+USR1, as a manual stop, and a `restart: unless-stopped` container marked that way is not started again when Docker or
+apps1 restarts (stavstore stayed down after the 2026-12-24 apps1 reboot for this reason).
 
 ## Remove
 
