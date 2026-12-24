@@ -1,5 +1,5 @@
 [Unit]
-Description=apps1 StavStore firewall (:8060 limited to 192.168.0.0/21)
+Description=apps1 StavStore firewall (:8060 loopback only: apps1 Caddy)
 After=network-pre.target
 
 [Service]
