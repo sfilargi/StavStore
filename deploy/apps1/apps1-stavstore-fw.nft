@@ -1,13 +1,14 @@
 #!/usr/sbin/nft -f
-# apps1 StavStore firewall — /etc/nftables.d/apps1-stavstore-fw.nft, loaded by apps1-stavstore-fw.service.
-# Own table only (no "flush ruleset"). stavstore uses the host network, so filter on input:
-# only 192.168.0.0/21 (gateway Caddy 192.168.1.1, LAN, VPN clients masqueraded as 192.168.1.1) may reach :8060.
+# apps1 StavStore firewall — /etc/nftables.d/apps1-stavstore-fw.nft, loaded by apps1-stavstore-fw.service. Own table only (no "flush ruleset").
+# Host network, so filter on input. Since 2026-12-24 (network phase26/hardening, audit 2 L-3): loopback only. The only
+# client is apps1's own Caddy (https://apk.lan.stavros.fi), which connects to 192.168.1.15:8060 over lo; LAN hosts used
+# to reach the plain-HTTP port directly (bypassing TLS). Until 2026-12-24: 192.168.0.0/21.
 table inet apps1_stavstore
 delete table inet apps1_stavstore
 table inet apps1_stavstore {
   chain input {
     type filter hook input priority filter - 1; policy accept;
-    tcp dport 8060 ip saddr != 192.168.0.0/21 counter drop
-    tcp dport 8060 meta nfproto ipv6 counter drop
+    iif "lo" accept
+    tcp dport 8060 counter drop
   }
 }
